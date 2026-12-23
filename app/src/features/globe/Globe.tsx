@@ -8,6 +8,7 @@ import { addDots, DOTS, highlight, setWindow, showDots, toGeoJSON } from '../../
 import { createFlight } from '../../map/flight.ts';
 import { addResortLayers, setResortGeo } from '../../map/resort.ts';
 import { useStore } from '../../store.ts';
+import { Snowfall } from '../resort/Snowfall.tsx';
 import { Flurry } from '../shake/Flurry.tsx';
 import { HoverCard } from './HoverCard.tsx';
 
@@ -114,6 +115,7 @@ export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
       <div className="globe-shadow" ref={shadow} />
       <div className="globe-map" ref={box} aria-label="Globe of ski resorts" />
       <div className="globe-rim" ref={rim}>{flurry > 0 && (shaking || slug) && <Flurry key={flurry} />}</div>
+      {slug && <Snowfall key={slug} slug={slug} />}
       <HoverCard mapRef={mapRef} />
     </div>
   );

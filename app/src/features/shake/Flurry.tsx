@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { drawFlakes } from '../../lib/flakes.ts';
 import { FLURRY_MS } from './shake.ts';
 
 const FLAKES = 320;
@@ -30,13 +31,7 @@ export function Flurry() {
         if (d > 0.97) { f.x *= 0.97 / d; f.y *= 0.97 / d; }
         return [f.x * R, f.y * R, f.r] as const;
       });
-      // A blue edge first, so white flakes show against pale land.
-      for (const [color, grow] of [['#8FAFC4', 0.7 * px], ['#FFFFFF', 0]] as const) {
-        g.fillStyle = color;
-        g.beginPath();
-        for (const [x, y, r] of spots) { g.moveTo(x + r + grow, y); g.arc(x, y, r + grow, 0, 7); }
-        g.fill();
-      }
+      drawFlakes(g, spots, 0.7 * px);
       if (age < 1.6) raf = requestAnimationFrame(draw);
       else c.width = c.height = 0;
     };
