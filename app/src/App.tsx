@@ -7,6 +7,7 @@ import { Search } from './features/search/Search.tsx';
 import { openGlobe, startRouter } from './router.ts';
 import { Legend } from './features/globe/Legend.tsx';
 import { loadResorts, loadSnow, STALE_MS } from './lib/data.ts';
+import { onFavoritesChanged } from './lib/favorites.ts';
 import { place } from './lib/format.ts';
 import { useStore } from './store.ts';
 
@@ -17,6 +18,7 @@ export function App() {
   const { snow, snowError, resortError, resorts, slug } = useStore();
   const resort = resorts?.find((r) => r.slug === slug) ?? null, unknown = !!slug && !!resorts && !resort;
   useEffect(startRouter, []);
+  useEffect(() => onFavoritesChanged((favorites) => useStore.setState({ favorites })), []);
   useEffect(() => { document.title = resort ? `${resort.name} | Snowglobe` : 'Snowglobe'; }, [resort]);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') openGlobe(); };

@@ -17,14 +17,14 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix. Installable app dropped |
+| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
 2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-5. **M5:** favorites (including the button left out of M3), "Most new snow" list, shake, falling snow, accessibility pass, about page.
+5. **M5, on the branch:** ~~favorites~~ (done), then "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test, and a simple comparison of two resorts.
 6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
 7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
@@ -57,6 +57,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, M4.** Hourly Windows task that refreshes only what is due, counts every weather call, keeps the last good data on failure and catches up after sleep. The first live run found that Scandinavian forecasts have no freezing level, which is now handled. 65 tests pass.
 - **Dec 23, decisions.** Updates run on this PC for now. The installable app is out. The stake gets a more realistic drawing.
 - **Dec 23, phone sheet fixed.** The blank area was real: the page behind the sheet was about 15,000 px tall, hidden but still scrollable, so a script could slide the whole app up. Wheel scrolling, tabbing and focus did not trigger it in Chromium, but other things that scroll to an item, such as find-in-page, might have. Now nothing outside the panel can scroll. Tabbing into a lowered sheet also opens it to half, so the focused link is visible.
+- **Dec 23, favorites.** A star button in the resort panel. Favorites are kept in this browser under the resort's stable key, and come first in the search box before you type. Search rows now also show how old each reading is.
 
 ---
 
@@ -103,8 +104,8 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 ### 2.2 Search
 - Opens with `/` or `Cmd/Ctrl+K`, or a tap on the search field.
 - Entirely client-side over `resorts.json`. Matches name, region and country; tolerates typos and missing accents ("chamonix", "niseko", "st anton").
-- Rank: exact core name (ignoring words like "ski area"), exact prefix, then resort size, then fuzzy score. Without the first rule "alta" opens Alta Badia in Italy, which has 59 lifts to Alta's 11 **[built]**. Favorites first when the query is empty.
-- Each row: name, region, 72 h total. Arrow keys and Enter work. Results are a proper ARIA combobox.
+- Rank: exact core name (ignoring words like "ski area"), exact prefix, then resort size, then fuzzy score. Without the first rule "alta" opens Alta Badia in Italy, which has 59 lifts to Alta's 11 **[built]**. Favorites first when the query is empty, in the order they were added, then the 8 with the most new snow **[built]**.
+- Each row: name, region, 72 h total with its source and age. Arrow keys and Enter work. Results are a proper ARIA combobox.
 
 ### 2.3 Resort (`/r/:slug`)
 - Camera flies from space to the mountain: about 3.5 s, ending near pitch 60, bearing facing the slope (see 6.4).
@@ -112,7 +113,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - Snow panel: right side on desktop (about 400 px), draggable bottom sheet on mobile (peek / half / full). Only the panel's own content scrolls: the page uses `overflow: clip`, because `hidden` can still be scrolled by a script **[built]**.
 
 **Snow panel, top to bottom**
-1. Name, region, local time, favorite button.
+1. Name, region, local time, favorite button **[built]**: beside "Back to the globe", so it stays in reach when the phone sheet is lowered.
 2. **Snow stake** (section 7.4): depth plus 24/48/72 h, each with its source label.
 3. Past 3 days and next 7 days as one continuous bar strip, with "now" marked. Past solid, forecast hatched.
 4. Summit and mid-mountain conditions: temperature, wind, gusts, freezing level against the resort's own elevation range.
@@ -617,7 +618,7 @@ Stations are believable and mostly low, as their label says. **The model caught 
 **M3. Snow panel.** Stake, strip, conditions, source labels, every state in 2.4.
 *Done when:* a western US resort, an Alpine resort and a Japanese resort all read correctly and honestly.
 
-*Built 2026-12-23.* The favorite button waits for favorites in M5. Modeled new snow, compared by eye with the resorts' own live pages:
+*Built 2026-12-23.* The favorite button came with favorites in M5. Modeled new snow, compared by eye with the resorts' own live pages:
 
 | | Resort | Snowglobe (Modeled) |
 |---|---|---|

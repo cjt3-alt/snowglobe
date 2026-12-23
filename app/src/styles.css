@@ -30,6 +30,7 @@ h1 a { text-decoration: none; }
 .results { position: absolute; top: 50px; left: 0; width: max(100%, min(400px, calc(100vw - 32px))); max-height: min(480px, 60vh); overflow: auto; background: var(--snow); border-radius: 6px; box-shadow: 0 6px 24px rgb(18 34 43 / .3); }
 .results p { margin: 0; padding: 12px 14px 6px; color: var(--spruce); }
 .results ul { list-style: none; margin: 0; padding: 0; }
+.results p + ul li { border-top: 1px solid rgb(169 191 206 / .5); }
 .results li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 14px; cursor: pointer; }
 .results li + li { border-top: 1px solid rgb(169 191 206 / .5); }
 .results li[aria-selected=true] { background: #DCE8EE; box-shadow: inset 3px 0 var(--patrol); }
@@ -48,6 +49,10 @@ h1 a { text-decoration: none; }
 .panel p { margin: 4px 0; }
 @media (min-width: 700px) { .has-panel .maplibregl-ctrl-bottom-right { right: 400px; } }
 .back { font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.favorite { float: right; display: inline-flex; align-items: center; gap: 6px; font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 0; cursor: pointer; }
+.favorite path { fill: none; stroke: var(--spruce); stroke-width: 1.8; stroke-linejoin: round; }
+.favorite[aria-pressed=true] { font-weight: 650; }
+.favorite[aria-pressed=true] path { fill: var(--spruce); }
 .hero { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
 .hero strong { font: 750 64px/1 var(--sign); flex: none; }
 .hero strong:has(+ span) { max-width: 60%; }
@@ -138,6 +143,7 @@ h1 { font-size: 36px; line-height: 1; font-weight: 750; }
   .handle { display: block; touch-action: none; background: none; border: 0; padding: 0; cursor: grab; }
   .handle::before { content: ''; display: block; width: 44px; height: 5px; margin: 0 auto; border-radius: 3px; background: var(--shade); }
   .back { position: absolute; right: 16px; top: 4px; }
+  .favorite { position: absolute; left: 16px; top: 4px; }
   .panel h2 { font-size: 24px; margin-top: 0; }
   .legend { left: 0; right: 0; bottom: 0; width: auto; border-radius: 12px 12px 0 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
   .windows span { min-height: 44px; }

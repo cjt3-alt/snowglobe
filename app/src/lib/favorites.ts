@@ -1,0 +1,25 @@
+/** Favorites live in this browser only, as stable resort keys. Slugs and the data's own ids are not used, so a weekly rebuild cannot lose them. */
+const NAME = 'favorites';
+export function parseFavorites(raw: string | null): string[] {
+  try {
+    const v: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(v) ? [...new Set(v.filter((k): k is string => typeof k === 'string'))] : [];
+  } catch { return []; }
+}
+export const toggle = (keys: string[], key: string): string[] => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]);
+
+export const readFavorites = (): string[] => { try { return parseFavorites(localStorage.getItem(NAME)); } catch { return []; } };
+export const writeFavorites = (keys: string[]) => { try { localStorage.setItem(NAME, JSON.stringify(keys)); } catch { /* private mode: kept until the page closes */ } };
+/** Another tab changed them. */
+export function onFavoritesChanged(then: (keys: string[]) => void): () => void {
+  const f = (e: StorageEvent) => { if (e.key === NAME || e.key === null) then(readFavorites()); };
+  addEventListener('storage', f);
+  return () => removeEventListener('storage', f);
+}
+
+/** What search lists before anything is typed: favorites in the order they were added, then the most new snow. A favorite no longer in the data is skipped, not forgotten. */
+export function suggestions(keys: string[], resorts: { key: string }[], newSnow: (key: string) => number | null, limit = 8): { favorites: number[]; popular: number[] } {
+  const at = new Map(resorts.map((r, i) => [r.key, i])), favorites = keys.flatMap((k) => at.get(k) ?? []), mine = new Set(favorites);
+  const popular = resorts.map((r, i) => ({ i, v: newSnow(r.key) ?? 0 })).filter((x) => x.v > 0 && !mine.has(x.i)).sort((a, b) => b.v - a.v).slice(0, limit).map((x) => x.i);
+  return { favorites, popular };
+}

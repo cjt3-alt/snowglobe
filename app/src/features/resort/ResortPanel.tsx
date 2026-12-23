@@ -8,6 +8,7 @@ import { ago, place } from '../../lib/format.ts';
 import { openGlobe } from '../../router.ts';
 import { useStore } from '../../store.ts';
 import { Conditions } from './Conditions.tsx';
+import { FavoriteButton } from './FavoriteButton.tsx';
 import { RunKey } from './RunKey.tsx';
 import { Sheet } from './Sheet.tsx';
 
@@ -30,6 +31,7 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
   return (
     <Sheet labelledBy="resort-name">
       <button type="button" className="back" onClick={openGlobe}>Back to the globe</button>
+      <FavoriteButton resortKey={resort.key} />
       <h2 id="resort-name" ref={title} tabIndex={-1}>{resort.name}</h2>
       <p className="where">{place(resort)}{detail && <> · <LocalTime tz={detail.tz} /></>}</p>
 
