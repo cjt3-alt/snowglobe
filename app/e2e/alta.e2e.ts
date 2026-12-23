@@ -60,6 +60,14 @@ test('two resorts side by side, each number with its own source', async ({ page 
   await expect(page).toHaveURL(/\/r\/alta-ski-area-us-ut$/);
 });
 
+test('pointing at a row in the snow list marks that resort on the globe', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'needs a mouse');
+  await page.goto('/');
+  await page.mouse.move(640, 400); // start on the map, which clears its highlight as the mouse leaves
+  await page.locator('.list').getByRole('link', { name: /^Vail/ }).hover();
+  await expect(page.locator('.card')).toContainText('Vail');
+});
+
 test('nothing can scroll the page away from under the panel', async ({ page }) => {
   await page.goto('/r/alta-ski-area-us-ut');
   await expect(page.locator('.stake')).toBeVisible();

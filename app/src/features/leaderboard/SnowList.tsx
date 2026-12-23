@@ -42,10 +42,11 @@ function List({ sheet = false }: { sheet?: boolean }) {
       {resorts && <AreaPicker />}
       {!snow || !resorts ? <p className="loading">{snowError ? 'Snow data did not load.' : 'Loading snow…'}</p>
         : !rows.length ? <p className="loading">{read ? `No ${next ? 'snow forecast' : 'new snow'} here in the ${when}, at the ${read === 1 ? 'one resort' : `${read} resorts`} with a reading.` : 'No snow readings here yet.'}</p> : (
-          <ol className="top" onPointerLeave={() => point(null, null)}>
+          <ol className="top" onMouseLeave={() => point(null, null)}>
+            {/* Mouse events, not pointer events: the map clears its own highlight on mouseout, which comes after pointerenter. */}
             {rows.map(({ index, resort, reading }) => (
               <li key={resort.key}>
-                <a href={`/r/${resort.slug}`} onPointerEnter={() => point(index, resort.slug)} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(index, resort.slug); }} onBlur={() => point(null, null)}
+                <a href={`/r/${resort.slug}`} onMouseEnter={() => point(index, resort.slug)} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(index, resort.slug); }} onBlur={() => point(null, null)}
                   onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openedFromList(resort.slug); openResort(resort.slug); }}>
                   <strong>{resort.name}</strong><b>{formatSnowfall(reading.value, units)}</b>
                   <span className="where">{place(resort)}</span>

@@ -35,9 +35,10 @@ function Falling({ tooSlow }: { tooSlow: () => void }) {
         f.x = (f.x + (9 * dt) / w) % 1;
         return [f.x * w + Math.sin(t / 1400 + f.sway) * 9, f.y * (h + 10) - 5, f.r] as const;
       }), 0.6);
-      // Snow is the first thing to go on a slow device: under 30 frames a second, two checks running.
+      // Snow is the first thing to go on a slow device: under 30 frames a second, two checks running, not counting the first seconds while the terrain loads.
       frames++;
-      if (!since) { since = t; frames = 0; }
+      if (!since) since = t + 3000;
+      if (t < since) frames = 0;
       else if (t - since > 2000) { slow = (frames * 1000) / (t - since) < 30 ? slow + 1 : 0; since = t; frames = 0; if (slow > 1) { tooSlow(); return; } }
       raf = requestAnimationFrame(draw);
     };

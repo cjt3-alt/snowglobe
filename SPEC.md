@@ -30,10 +30,10 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ### Waiting for the owner
 1. **Read the wording on the about page** before anything goes public, above all "Before you go" and the line that says our resort files are shared under the same open license (ODbL). It follows section 10, but it speaks in your name.
+2. **Merging the two branches.** This one and the snow stake branch (`claude/laughing-clarke-j1ah26`) both changed "Start here", so `SPEC.md` will conflict when the second is merged. The app code merges cleanly. Keep both sets of notes.
 
 ### Not tested in the cloud
-The cloud machine cannot load map tiles, has no graphics card and is not a phone. So these still need a look on the laptop and a phone:
-- Terrain, water, borders and place names, alone and under the falling snow.
+The cloud machine has no graphics card and is not a phone. Map tiles were blocked while this was built; the owner allowed them at the end, so the globe, the list highlight, shake and falling snow got one look over the real map. These still need the laptop and a phone:
 - Smoothness: the 50 frames a second goal, and whether the snow and the shake slow a phone down.
 - Real touch: dragging the sheet, tapping dots, and phone shake on an iPhone and an Android phone.
 - A real screen reader. Only automatic checks and keyboard use were tested.
@@ -71,6 +71,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, about page.** At `/about`, linked from the legend and from the sources in every resort panel. Explains Reported, Station and Modeled in plain words, why most resorts show no depth, how fresh the numbers are, credits, the safety line and what is stored in the browser.
 - **Dec 23, accessibility and speed.** Results and what is left are at the end of section 8. Fixed: closing a resort returns the focus to the row you came from, a phone keyboard no longer pops up on Back, the legend no longer covers the search box on a sideways phone, the title fits 320 px screens, green run names are darker, and a resort's own dot no longer covers its runs. Loading is about a quarter faster.
 - **Dec 23, end-to-end test.** `npm run e2e` opens the built app in a real browser at desktop and phone size, searches "alta", presses Enter, checks the depth and its source, and goes back. It also checks favorites, the blank-sheet fault, and that no weather service is called. All of it passes in the cloud.
+- **Dec 23, looked at over the real map.** That showed one fault, now fixed and tested: pointing at a list row with the mouse did not ring its dot.
 - **Dec 23, compare two resorts.** "Compare" beside the local time in a resort panel, then pick the second one. Same numbers, side by side, each with its source and age.
 
 ---
@@ -555,7 +556,7 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 ### 7.5 The snow globe idea, used lightly
 - A thin glass rim highlight around the globe at low zoom, plus a soft shadow beneath. No wooden base, no cartoon.
 - **Shake it:** a button (and optionally phone shake, which needs iOS permission) sends a flurry around the globe, then lands on a random resort with 6+ inches in the last 72 hours. If none qualify, use the current top 20. **[built]** Never the same resort twice in a row. With reduced motion it goes straight there with no flurry. Phone shake works only while the globe is showing, needs three hard back-and-forth pushes within a second, and starts off on each visit.
-- In resort view, light snow falls only if the current weather code says it is snowing there. Canvas overlay, at most 150 flakes, paused when the tab is hidden. **[built]** Counts snowfall, snow grains and snow showers at mid-mountain or summit, not freezing rain or thunderstorms. A weather reading over 6 h old does not count as "now", so between the twice-daily refreshes the snow stops. It switches itself off if the page drops below 30 frames a second.
+- In resort view, light snow falls only if the current weather code says it is snowing there. Canvas overlay, at most 150 flakes, paused when the tab is hidden. **[built]** Counts snowfall, snow grains and snow showers at mid-mountain or summit, not freezing rain or thunderstorms. A weather reading over 6 h old does not count as "now", so between the twice-daily refreshes the snow stops. It switches itself off if the page stays below 30 frames a second for about 4 seconds, not counting the first 3.
 
 ### 7.6 Copy
 - Plain and specific: "14 in since Saturday", not "Epic powder alert!"
@@ -578,7 +579,7 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 
 **Checked 2026-12-23 [built]**, in Chromium in the cloud, at 320, 375, 740, 1000 and 1280 px wide:
 - **Automatic check (axe, WCAG 2.2 AA):** globe, list, search, resort, about and compare pages. One remark is left: it wants the scrolling search results to be focusable. They follow the arrow keys, which is the normal pattern, so it stays.
-- **Contrast:** all text colors pass on the panels. Text over the map itself was not measured, because the tiles do not load there. The two palest steps of the snow scale are faint against the white legend; the words beside them carry the meaning.
+- **Contrast:** all text colors pass on the panels. Text over the map itself was not measured. The two palest steps of the snow scale are faint against the white legend; the words beside them carry the meaning.
 - **JavaScript without MapLibre:** 130 KB gzipped, under the 150 KB limit. MapLibre is now a separate file (261 KB), so an app update does not download it again.
 - **Loading:** about 2.9 s until the globe has its dots and controls, down from 3.9 s, with a made-up 3,801-resort world on a simulated 4G connection and a processor slowed four times. **That misses the 2.5 s goal**, but this machine also has no graphics card, so only a real phone can settle it. The gain came from fetching the data files at once and building the search index after the globe.
 - **Falling snow** turns itself off on a slow device. Lowering the terrain exaggeration was not built, because it would not give the device any less to draw.
