@@ -17,14 +17,14 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites, "Most new snow" list. Installable app dropped |
+| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites, "Most new snow" list, shake. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
 2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-5. **M5, on the branch:** ~~favorites~~, ~~"Most new snow" list~~ (done), then shake, falling snow, about page, accessibility and speed pass, end-to-end test, and a simple comparison of two resorts.
+5. **M5, on the branch:** ~~favorites~~, ~~"Most new snow" list~~, ~~shake~~ (done), then falling snow, about page, accessibility and speed pass, end-to-end test, and a simple comparison of two resorts.
 6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
 7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
@@ -59,6 +59,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, phone sheet fixed.** The blank area was real: the page behind the sheet was about 15,000 px tall, hidden but still scrollable, so a script could slide the whole app up. Wheel scrolling, tabbing and focus did not trigger it in Chromium, but other things that scroll to an item, such as find-in-page, might have. Now nothing outside the panel can scroll. Tabbing into a lowered sheet also opens it to half, so the focused link is visible.
 - **Dec 23, favorites.** A star button in the resort panel. Favorites are kept in this browser under the resort's stable key, and come first in the search box before you type. Search rows now also show how old each reading is.
 - **Dec 23, "Most new snow" list.** The top 20 for the chosen time window, everywhere or in one country or region. Every row has its source and age. Pointing at a row rings its dot in red. On a wide screen it sits at the right; on a phone it opens from a button in the legend.
+- **Dec 23, shake.** The Shake button stirs up snow inside the globe, then flies to a random resort with 6 in or more in the last 72 hours, or one of the top 20 if there is none. On a phone, "Use phone shake" is a separate button, so an iPhone only asks for permission after that tap. Tested with made-up motion readings, **not with a real phone in hand.**
 
 ---
 
@@ -536,7 +537,7 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 
 ### 7.5 The snow globe idea, used lightly
 - A thin glass rim highlight around the globe at low zoom, plus a soft shadow beneath. No wooden base, no cartoon.
-- **Shake it:** a button (and optionally phone shake, which needs iOS permission) sends a flurry around the globe, then lands on a random resort with 6+ inches in the last 72 hours. If none qualify, use the current top 20.
+- **Shake it:** a button (and optionally phone shake, which needs iOS permission) sends a flurry around the globe, then lands on a random resort with 6+ inches in the last 72 hours. If none qualify, use the current top 20. **[built]** Never the same resort twice in a row. With reduced motion it goes straight there with no flurry. Phone shake works only while the globe is showing, needs three hard back-and-forth pushes within a second, and starts off on each visit.
 - In resort view, light snow falls only if the current weather code says it is snowing there. Canvas overlay, at most 150 flakes, paused when the tab is hidden.
 
 ### 7.6 Copy

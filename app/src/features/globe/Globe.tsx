@@ -1,5 +1,5 @@
 import type { Map as MapLibre, MapMouseEvent } from 'maplibre-gl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadGeo, warm } from '../../lib/data.ts';
 import { openResort } from '../../router.ts';
 import { globeRadius, startRotation } from '../../map/camera.ts';
@@ -8,11 +8,15 @@ import { addDots, DOTS, highlight, setWindow, showDots, toGeoJSON } from '../../
 import { createFlight } from '../../map/flight.ts';
 import { addResortLayers, setResortGeo } from '../../map/resort.ts';
 import { useStore } from '../../store.ts';
+import { Flurry } from '../shake/Flurry.tsx';
 import { HoverCard } from './HoverCard.tsx';
 
 export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
   const box = useRef<HTMLDivElement>(null), rim = useRef<HTMLDivElement>(null), shadow = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MapLibre | null>(null);
+  const mapRef = useRef<MapLibre | null>(null), shaking = useStore((s) => s.shaking), slug = useStore((s) => s.slug);
+  // The flurry outlives the shake by a moment, so it thins out as the flight begins.
+  const [flurry, setFlurry] = useState(0);
+  useEffect(() => { if (shaking) setFlurry((n) => n + 1); }, [shaking]);
 
   useEffect(() => {
     let map: MapLibre;
@@ -106,10 +110,10 @@ export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
   }, [onUnavailable]);
 
   return (
-    <div className="globe">
+    <div className={`globe ${shaking ? 'shaken' : ''}`}>
       <div className="globe-shadow" ref={shadow} />
       <div className="globe-map" ref={box} aria-label="Globe of ski resorts" />
-      <div className="globe-rim" ref={rim} />
+      <div className="globe-rim" ref={rim}>{flurry > 0 && (shaking || slug) && <Flurry key={flurry} />}</div>
       <HoverCard mapRef={mapRef} />
     </div>
   );

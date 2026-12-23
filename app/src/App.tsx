@@ -5,6 +5,7 @@ import { Globe } from './features/globe/Globe.tsx';
 import { ResortPanel } from './features/resort/ResortPanel.tsx';
 import { closeList, SnowList } from './features/leaderboard/SnowList.tsx';
 import { Search } from './features/search/Search.tsx';
+import { ShakeButton } from './features/shake/ShakeButton.tsx';
 import { openGlobe, startRouter } from './router.ts';
 import { Legend } from './features/globe/Legend.tsx';
 import { loadResorts, loadSnow, STALE_MS } from './lib/data.ts';
@@ -41,6 +42,7 @@ export function App() {
       {mapOk ? <Globe onUnavailable={unavailable} /> : <PlainList />}
       <header>
         <h1><a href="/" onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openGlobe(); }}>Snowglobe</a></h1>
+        {!resort && <ShakeButton />}
         <Search />
       </header>
       {(resortError || snowError || stale || unknown) && (
