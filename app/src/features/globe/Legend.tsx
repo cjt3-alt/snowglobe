@@ -1,3 +1,4 @@
+import { AboutLink } from '../../components/AboutLink.tsx';
 import { NO_DATA, STEPS, WINDOWS } from '../../lib/scale.ts';
 import { ago } from '../../lib/format.ts';
 import { useStore } from '../../store.ts';
@@ -27,7 +28,7 @@ export function Legend() {
       <p>
         Bigger dot, more lifts. Mostly model estimates.{' '}
         <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>; stations USDA NRCS SNOTEL.
-        {snow && <> Updated {ago(snow.generatedAt)}.</>} Informational only. Not for avalanche or safety decisions.
+        {snow && <> Updated {ago(snow.generatedAt)}.</>} Informational only. Not for avalanche or safety decisions. <AboutLink>About these numbers</AboutLink>
       </p>
     </section>
   );

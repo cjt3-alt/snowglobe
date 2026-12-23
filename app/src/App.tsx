@@ -1,12 +1,13 @@
 import { formatSnowfall } from '@snowglobe/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { SourceLabel } from './components/SourceLabel.tsx';
+import { About } from './features/about/About.tsx';
 import { Globe } from './features/globe/Globe.tsx';
 import { ResortPanel } from './features/resort/ResortPanel.tsx';
 import { closeList, SnowList } from './features/leaderboard/SnowList.tsx';
 import { Search } from './features/search/Search.tsx';
 import { ShakeButton } from './features/shake/ShakeButton.tsx';
-import { openGlobe, startRouter } from './router.ts';
+import { closeAbout, openGlobe, startRouter } from './router.ts';
 import { Legend } from './features/globe/Legend.tsx';
 import { loadResorts, loadSnow, STALE_MS } from './lib/data.ts';
 import { onFavoritesChanged } from './lib/favorites.ts';
@@ -17,13 +18,13 @@ const hasWebGL2 = () => !!document.createElement('canvas').getContext('webgl2');
 
 export function App() {
   const [mapOk, setMapOk] = useState(hasWebGL2);
-  const { snow, snowError, resortError, resorts, slug } = useStore();
+  const { snow, snowError, resortError, resorts, slug, about } = useStore();
   const resort = resorts?.find((r) => r.slug === slug) ?? null, unknown = !!slug && !!resorts && !resort;
   useEffect(startRouter, []);
   useEffect(() => onFavoritesChanged((favorites) => useStore.setState({ favorites })), []);
-  useEffect(() => { document.title = resort ? `${resort.name} | Snowglobe` : 'Snowglobe'; }, [resort]);
+  useEffect(() => { document.title = about ? 'About | Snowglobe' : resort ? `${resort.name} | Snowglobe` : 'Snowglobe'; }, [resort, about]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (useStore.getState().slug) openGlobe(); else closeList(); };
+    const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (useStore.getState().about) closeAbout(); else if (useStore.getState().slug) openGlobe(); else closeList(); };
     addEventListener('keydown', esc);
     return () => removeEventListener('keydown', esc);
   }, []);
@@ -38,7 +39,8 @@ export function App() {
   const unavailable = useCallback(() => setMapOk(false), []);
   const stale = snow && Date.now() - Date.parse(snow.generatedAt) > STALE_MS;
   return (
-    <main className={`${mapOk ? '' : 'flat'} ${resort ? 'has-panel' : ''}`}>
+    <>
+    <main inert={about} className={`${mapOk ? '' : 'flat'} ${resort ? 'has-panel' : ''}`}>
       {mapOk ? <Globe onUnavailable={unavailable} /> : <PlainList />}
       <header>
         <h1><a href="/" onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openGlobe(); }}>Snowglobe</a></h1>
@@ -52,6 +54,8 @@ export function App() {
       )}
       {resort ? <ResortPanel resort={resort} /> : <><Legend />{mapOk && <SnowList />}</>}
     </main>
+    {about && <About />}
+    </>
   );
 }
 

@@ -7,8 +7,8 @@ import { useStore } from '../../store.ts';
 export const FLURRY_MS = 1500;
 let last: string | null = null;
 export function shake() {
-  const { resorts, snow, slug, shaking } = useStore.getState();
-  if (!resorts || !snow || slug || shaking) return;
+  const { resorts, snow, slug, shaking, about } = useStore.getState();
+  if (!resorts || !snow || slug || shaking || about) return;
   const to = pickLanding(landings(resorts, snow.byKey), last);
   if (!to) return;
   last = to.key;

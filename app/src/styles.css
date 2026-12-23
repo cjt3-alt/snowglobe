@@ -155,6 +155,19 @@ h1 { font-size: 36px; line-height: 1; font-weight: 750; }
 .card small { font: 400 15px var(--text); }
 .where, .source { font-size: 13px; color: var(--spruce); }
 
+.about { position: absolute; z-index: 5; inset: 0; overflow: auto; background: var(--snow); }
+.about article { max-width: 680px; margin: 0 auto; padding: 24px 24px 64px; font-size: 18px; line-height: 1.55; }
+.about h1:focus { outline: none; }
+.about h1 { margin-top: 8px; }
+.about h2 { font-size: 24px; line-height: 1.2; margin: 40px 0 8px; }
+.about h3 { font: 700 18px/1.3 var(--sign); margin: 24px 0 4px; }
+.about p { margin: 8px 0; }
+.about .lead { font-size: 18px; color: var(--spruce); }
+.about dl { margin: 16px 0; }
+.about dt { font: 700 18px/1.3 var(--sign); padding-top: 12px; border-top: 1px solid var(--shade); }
+.about dd { margin: 4px 0 14px; }
+.about ul { margin: 8px 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.about a { overflow-wrap: anywhere; }
 .banner { position: absolute; z-index: 1; top: 20px; left: 50%; transform: translateX(-50%); margin: 0; padding: 10px 16px; background: var(--ink); color: var(--snow); border-radius: 6px; width: max-content; max-width: calc(100vw - 32px); }
 .plain { padding: 80px 24px 24px 360px; }
 .maplibregl-ctrl-attrib { font: 13px/1.4 var(--text) !important; color: var(--ink); }
@@ -170,7 +183,9 @@ h1 { font-size: 36px; line-height: 1; font-weight: 750; }
   .panel-body { padding: 0 16px max(16px, env(safe-area-inset-bottom)); min-height: 0; overscroll-behavior: contain; }
   .handle { display: block; touch-action: none; background: none; border: 0; padding: 0; cursor: grab; }
   .handle::before { content: ''; display: block; width: 44px; height: 5px; margin: 0 auto; border-radius: 3px; background: var(--shade); }
-  .back { position: absolute; right: 16px; top: 4px; }
+  .panel .back { position: absolute; right: 16px; top: 4px; }
+  .about article { padding: 12px 16px 48px; }
+  .about .back { min-height: 44px; }
   .favorite { position: absolute; left: 16px; top: 4px; }
   .panel h2 { font-size: 24px; margin-top: 0; }
   .legend { left: 0; right: 0; bottom: 0; width: auto; border-radius: 12px 12px 0 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }

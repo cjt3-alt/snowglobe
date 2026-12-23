@@ -1,5 +1,6 @@
 import { formatDepth, formatDistance, formatElevation, formatSnowfall, type ResortDetail, type ResortGeo, type ResortIndex } from '@snowglobe/shared';
 import { useEffect, useRef, useState } from 'react';
+import { AboutLink } from '../../components/AboutLink.tsx';
 import { SnowStake } from '../../components/SnowStake.tsx';
 import { SnowStrip } from '../../components/SnowStrip.tsx';
 import { SourceLabel } from '../../components/SourceLabel.tsx';
@@ -85,6 +86,7 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
         {detail?.station && s && s.depth.kind === 'station' && <li><b>{detail.station.name} station</b>, {formatElevation(detail.station.elevationM, units)}, {formatDistance(detail.station.distanceKm, units)} away. USDA NRCS SNOTEL, read {ago(s.depth.observedAt)}.</li>}
         {detail && <li><b><a href="https://open-meteo.com/">Open-Meteo</a></b> weather model, for {formatElevation(detail.forecast.elevationM, units)}. Read {ago(detail.forecast.observedAt)}.</li>}
         <li><b>OpenSkiMap</b> runs, lifts and elevations, from OpenStreetMap and Skimap.org.</li>
+        <li><AboutLink>What Reported, Station and Modeled mean</AboutLink></li>
       </ul>
     </Sheet>
   );

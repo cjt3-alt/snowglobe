@@ -23,6 +23,7 @@ export function Search() {
   useEffect(() => { if (open && typed && current) warm(current.slug); }, [open, typed, current]);
   useEffect(() => {
     const key = (e: globalThis.KeyboardEvent) => {
+      if (useStore.getState().about) return;
       const el = e.target as HTMLElement, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && (el as HTMLInputElement).type !== 'radio';
       if ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); input.current?.focus(); input.current?.select(); setOpen(true); }
     };

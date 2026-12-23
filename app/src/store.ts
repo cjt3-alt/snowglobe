@@ -19,13 +19,14 @@ interface State {
   area: Area; // filter on the snow list
   listOpen: boolean; // small screens only: a wide one always shows it
   favorites: string[]; // stable keys
+  about: boolean; // the about page is open, over the map
   shaking: boolean;
   motion: 'off' | 'on' | 'blocked'; // phone shake, off until tapped
   setUnits: (u: Units) => void;
   toggleFavorite: (key: string) => void;
 }
 export const useStore = create<State>((set) => ({
-  resorts: null, snow: null, resortError: false, snowError: false, window: 'new72', hovered: null, slug: null, area: EVERYWHERE, listOpen: false, shaking: false, motion: 'off',
+  resorts: null, snow: null, resortError: false, snowError: false, window: 'new72', hovered: null, slug: null, area: EVERYWHERE, listOpen: false, about: false, shaking: false, motion: 'off',
   units: saved() ?? (new Intl.Locale(navigator.language).region === 'US' ? 'imperial' : 'metric'),
   setUnits: (units) => { try { localStorage.setItem('units', units); } catch { /* private mode */ } set({ units }); },
   favorites: readFavorites(),

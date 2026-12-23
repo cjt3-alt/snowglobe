@@ -54,6 +54,7 @@ function List({ sheet = false }: { sheet?: boolean }) {
             ))}
           </ol>
         )}
+      {sheet && <p className="note"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>; stations USDA NRCS SNOTEL.</p>}
     </>
   );
 }
