@@ -21,12 +21,13 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
-2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
+2. **Finish the snow stake (7.4).** The redesign is done on the branch `claude/laughing-clarke-j1ah26`, not merged. **Make the ground stake taller first** (approved, see "Next change" in 7.4), then bring it in.
 3. **Look at the phone sheet.** In one check a blank area showed below the panel after a script scrolled to the stake. The script may have caused it. Confirm that normal scrolling and tabbing cannot.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
 5. **M5:** favorites (including the button left out of M3), "Most new snow" list, shake, falling snow, accessibility pass, about page.
-6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
-7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
+6. **Choose from the proposals in section 13.**
+7. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
+8. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
 ### Running it
 Run these in the project folder. On the owner's laptop, its path is in their own copy of this file:
@@ -49,6 +50,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, decision.** Modeled snow depth was typically off by about half, so it is hidden unless a sensor backs it.
 - **Dec 23, M3.** Snow stake, past 3 days and next 7, conditions, freezing level, mountain facts, sources, draggable phone sheet. Compared with live resort pages: Mammoth and Niseko matched, St. Anton was far too low.
 - **Dec 23, M4.** Hourly Windows task that refreshes only what is due, counts every weather call, keeps the last good data on failure and catches up after sleep. The first live run found that Scandinavian forecasts have no freezing level, which is now handled. 65 tests pass.
+- **Dec 23, daily history (A3).** Every update now saves finished days for each resort. Nothing in the app shows it yet.
 - **Dec 23, decisions.** Updates run on this PC for now. The installable app is out. The stake gets a more realistic drawing.
 
 ---
@@ -68,6 +70,8 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 ## 1. Product
 
 **User:** someone who skis and is asking "where is it good right now?" or "how is my mountain doing?"
+
+**The goal, in the owner's words (2026-12-23):** "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort". Ideas for getting closer to it are in section 13.
 
 **The three things it must do well**
 1. Show at a glance where on Earth it has snowed in the last 72 hours.
@@ -398,6 +402,12 @@ SPEC.md  CLAUDE.md
 - `pipeline/state/state.sqlite` holds the latest readings, a lock, and every Open-Meteo call including retries. Our ceilings are 4,500 an hour, 9,000 a day and 280,000 a month over rolling windows. At a ceiling the run stops and the next check continues with the most overdue resorts.
 - `generatedAt` in `snow.json` is the age that 90% of tier 1 and 2 weather beats, not the publish time. Otherwise a station update would hide failed weather.
 - Sensor readings over 6 h old are dropped and the field falls back to Modeled, or to no depth.
+- **Daily history** (tables `history` and `forecast_log` in the same file): new snow and depth for each finished local day, kept forever, station and modeled in separate rows and never blended. Sensors also store snow water. It uses downloads we already make, so it costs no calls.
+  - Each weather download reaches back three days and each sensor download five, so a laptop that is off for a day or two still fills in. Longer gaps stay empty.
+  - A day's depth is the reading at local midnight. Unknown stays null.
+  - Modeled depth is stored only to judge the model later (section 12). Never show it.
+  - At resorts with a sensor, the first forecast of each day is kept to compare with what fell.
+  - This cannot be downloaded again, unlike the rest of `state.sqlite`. Do not delete that file. It exists only on the owner's laptop.
 - `npm run status` shows age, calls used and recent problems. Task Scheduler itself always reports success, because the hidden window swallows the exit code.
 - Modeled and Station depth are compared daily in `pipeline/out/depth-comparison.jsonl`.
 
@@ -483,6 +493,18 @@ Give every dot a 1 px `--snow` outline. Always show the legend. Check the steps 
 ### 7.4 Signature element: the snow stake
 
 **Status: the first version works but looks funky. Redesign it (decided 2026-12-23, not started).** The idea stays, and so do the numbers and wording. Only the drawing changes.
+
+**Update 2026-12-23:** a cloud session redrew both stakes on the branch `claude/laughing-clarke-j1ah26`. Seen on the laptop with the map loaded: the storm table (St. Anton) looks right. The ground stake (Alta) needs the change below.
+
+**Next change: a taller ground stake (approved by the owner, not started).** At Alta the snow hides everything up to 50 in, so only a stub with 60, 66 and 72 shows, and the tall Mt. Mansfield look is lost.
+- Make the ground picture taller, and let more of the board stand above the snow.
+- Cut the snow away in front of the board, like a snow pit wall, so the board and its numbers can be followed down to the ground. The three day layers stay beside it.
+- The snow line still meets the scale exactly at the reading, and it must stay obvious which part is buried.
+- Show whole numbers only. The current rule that leaves off numbers under the snow changes, because the cutaway makes them readable.
+- Leave the storm table as it is.
+- While there: in cm, a depth like "127 cm" breaks onto two lines in the big number above the stake. Keep it on one line.
+- Check 0, 50 and 110 in, a shallow depth, and depth and new snow from different sources, in inches and cm, at desktop and phone width.
+- Files, on that branch: `app/src/components/SnowStake.tsx`, `app/src/lib/stake.ts`, `app/src/components/snow.test.tsx`, `app/src/styles.css`.
 
 **What is wrong with the first version** (`app/src/components/SnowStake.tsx`)
 - The pole is a thin outline with no color, thickness or shadow. It reads as a chart axis.
@@ -639,6 +661,65 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ---
 
+## 13. Proposals (2026-12-23, waiting for the owner)
+
+**A3 is approved and built. Nothing else here is.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
+
+**What prompted it.** The owner's goal: "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort." The app today is strongest at "where in the world did it snow?". For someone following one mountain it has gaps:
+- It opens on a globe that is half empty ocean, and their mountain is a search away every time.
+- Nothing says what changed since they last looked.
+- At Alta the biggest number is depth (50 in), which barely moves from day to day. The news, 16 in of new snow, is in small text under the stake.
+- The forecast shows how much snow falls, but not when, how cold or how windy.
+- Every section of the panel has the same weight, so it reads as a report and not as an answer.
+
+### A. More useful for one mountain
+
+| | Proposal | Why | Needs |
+|---|---|---|---|
+| **A1** ★ | **My mountain.** Mark one favorite as home. The app opens there, with the globe one tap away | Turns a search into a glance | Favorites (M5) |
+| **A2** ★ | **One-sentence answer** at the top, built only from the numbers: "16 in of new snow in 3 days. Dry until Friday, then about 6 in by Sunday." Forecast parts say they are modeled | The thing people came for, in two seconds | Nothing new |
+| **A3** ✓ | **Keep history.** Built 2026-12-23, see 5.5 | A4 and A5, and a fair check of the forecast, depend on it | Done |
+| **A4** | **Since your last visit:** "+9 in since Sunday morning" | Real updates, without accounts | A3 |
+| **A5** | **Season chart:** depth and new snow by day, starting from the day we began recording | Shows whether the base is building | A3 |
+| **A6** ★ | **When it snows:** the next 48 hours in blocks of a few hours, with temperature and wind | "Overnight, cold and calm" and "midday, windy" are different ski days | Already downloaded, just not published |
+| **A7** | **Rain or snow line** through the day against the resort's bottom and top | Best early warning for a wet day, above all in the Alps and Japan | Already downloaded. Blank in Scandinavia |
+| **A8** | **Compared with normal:** "120% of usual for this date" at sensor resorts | Gives a depth number meaning | SNOTEL medians **[verify]**. Sensor resorts only |
+| **A9** | **My list:** 3 to 5 favorites side by side, with new snow and next 3 days | Choosing where to go this weekend | Favorites (M5), compare |
+| **A10** | **Morning email** for chosen resorts, only when snow passes an amount they set | True updates without opening the app | **Owner's decision.** Section 1 rules out alerts for v1. Needs a sending service and stored addresses |
+
+### B. More beautiful
+
+| | Proposal | Detail |
+|---|---|---|
+| **B1** ★ | **Lead with the news.** With 1 in or more of new snow in 72 h, that is the 64 px number and depth comes second. Otherwise depth leads | One rule, and the page changes with the weather |
+| **B2** ★ | **Mountain light.** Tint sky, shadows and snow by the resort's local time: blue before dawn, gold at sunrise, clear at noon, pink alpenglow, moonlit night | The most beautiful change for the effort. Data colors and text contrast never change. No stars or neon (7.1) |
+| **B3** | **Weather in the scene.** Falling snow is already in 7.5. Add low cloud when overcast and blowing snow off ridges in strong wind, from the current reading only | The view itself tells you the conditions |
+| **B4** | **Fresh snow on the terrain.** The mountain whitens with new snow, and more ground shows when it is thin | Makes the number visible. Must read as an illustration, never as measured coverage |
+| **B5** ★ | **A panel that breathes.** Answer, stake and forecast first. Conditions, mountain facts and sources fold below, with more space and fewer rules. The source label by each number always stays visible | The first screen becomes one composed picture |
+| **B6** | **A better first view.** Tilt the globe to the hemisphere in season and frame the ski regions. Slow sunlight across it | Less empty Atlantic, more mountains |
+| **B7** | **Dots that glow softly where it is snowing now** | The globe feels alive. Off with reduced motion |
+| **B8** | **Signpost details.** Resort name on a routed wooden sign, difficulty signs like the real ones, and the stake from 7.4 in the same style | One family of objects from a real ski hill |
+| **B9** | **Share card:** a picture of the mountain, stake, date and source | A nice thing to send friends. No resort logos |
+
+### C. Small fixes seen while looking
+- Strip labels "72–48", "48–24", "24–0" run into each other and take working out. Use day names, or "3 days ago", "2 days ago", "Last 24 h".
+- "Freezing level is at or below sea level, so the whole mountain is below freezing" can be "The whole mountain is below freezing."
+- "Station · SNOTEL 1308 Atwater" can be "Atwater sensor, 0.9 mi away", with the full name under Sources.
+- The zero with a slash through it looks technical in small figures. Try the font's plain zero, or National Park for data.
+- On phones the disclaimer takes more room than the legend. Shorten it and link to the about page.
+
+### Suggested order
+1. ~~**A3**~~ Done 2026-12-23.
+2. **B1, A2 and B5** together with the new stake: they all redesign the same first screen.
+3. **A1**, once favorites are merged.
+4. **A6**, then **B2**.
+
+Everything else can wait until those are in and used for a week.
+
+**Still true for all of these:** every number keeps its source and age, estimates look like estimates, missing data stays missing, and no text tells anyone a slope is safe.
+
+---
+
 ## Pick-up prompt for Claude Code
 
-> Read "Start here" and section 7.4 of this file. Run `npm run status` and tell me how the overnight updates went. Then redesign the snow stake as 7.4 describes, storm table first, and show me Alta and St. Anton before going further.
+> Read "Start here", section 7.4 and section 13 of this file. Run `npm run status` and tell me how the overnight updates went, and whether daily history is being saved. Tell me what the two cloud branches finished. Then make the ground stake taller as "Next change" in 7.4 describes, and show me Alta before merging anything.

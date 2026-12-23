@@ -8,6 +8,7 @@ import { fetchHourly, fetchStations, stationReadings } from '../sources/snotel.t
 import { BudgetError, type State, type StationRow, type Weather } from '../state.ts';
 import { mergeSnow } from './buildSnow.ts';
 import { batches, cost, COVERED, dataTime, dueWeather, STATIONS_EVERY } from './due.ts';
+import { modeledDays, stationDays, type HistoryRow } from './history.ts';
 import { matchStation, type StationOverrides } from './matchStations.ts';
 import { publishSnow, writeAllAtomic } from './publish.ts';
 
@@ -32,15 +33,16 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
   let stationMatches: number | null = null;
   if (stationsDue) {
     try {
-      const rows = await loadStations(resorts, o.overrides ?? {}, d);
+      const { rows, history } = await loadStations(resorts, o.overrides ?? {}, d);
       state.replaceStations(rows);
+      state.saveHistory(history);
       state.set('stationsAt', t0);
       stationMatches = rows.size;
     } catch (e) { errors.push(`SNOTEL: ${e}`); }
   }
 
   const id = state.get<{ id: string }>('lock')?.id ?? randomUUID();
-  const done: string[] = [];
+  const done: string[] = [], matched = new Set(state.stations().keys());
   let lost = false, failed = 0, inARow = 0, handled = 0;
   for (const batch of batches(want, BATCH)) {
     const began = d.now(), points = batch.flatMap(toPoints);
@@ -48,15 +50,19 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
     try {
       const got = await d.fetchPoints(points.map((p) => p.point), (n) => state.spend(n, d.now()));
       const at = d.now();
-      const rows = new Map<string, Weather>();
+      const rows = new Map<string, Weather>(), history: HistoryRow[] = [];
       got.forEach((loc, i) => {
         if (!loc) return;
-        const { r, summit, point } = points[i]!, now = new Date(at), conditions = conditionsAt(loc, point.elevationM, now);
+        const { r, summit, point } = points[i]!, now = new Date(at), conditions = conditionsAt(loc, point.elevationM, now), tz = tzlookup(r.center[1], r.center[0]);
         if (summit) { const row = rows.get(r.key); if (row) row.summit = conditions; return; }
         const modeled = modeledReadings(loc, now);
-        rows.set(r.key, { modeled, mid: conditions, summit: null, forecast: { sourceName: 'Open-Meteo', observedAt: modeled.next72.observedAt, elevationM: Math.round(loc.elevation), days: forecastDays(loc, tzlookup(r.center[1], r.center[0]), now) } });
+        for (const day of modeledDays(loc, tz, now)) history.push({ key: r.key, kind: 'modeled', ...day });
+        rows.set(r.key, { modeled, mid: conditions, summit: null, forecast: { sourceName: 'Open-Meteo', observedAt: modeled.next72.observedAt, elevationM: Math.round(loc.elevation), days: forecastDays(loc, tz, now) } });
       });
       state.saveWeather([...rows].map(([k, w]) => [k, at, w]));
+      state.saveHistory(history);
+      // Only where a sensor can settle it. Elsewhere it would be the model against itself.
+      state.logForecasts([...rows].flatMap(([key, w]) => (matched.has(key) ? [{ key, days: w.forecast.days }] : [])));
       done.push(...rows.keys());
       const missed = batch.filter((r) => !rows.has(r.key));
       failed += missed.length;
@@ -94,15 +100,21 @@ function toPoints(r: ResortIndex): { r: ResortIndex; summit: boolean; point: Poi
   return [at((r.minM + r.maxM) / 2, false), ...(cost(r) === 2 ? [at(r.maxM, true)] : [])];
 }
 
-async function loadStations(resorts: ResortIndex[], ov: StationOverrides, d: Deps): Promise<Map<string, StationRow>> {
+async function loadStations(resorts: ResortIndex[], ov: StationOverrides, d: Deps): Promise<{ rows: Map<string, StationRow>; history: HistoryRow[] }> {
   const all = await d.fetchStations(), now = new Date(d.now());
   const matches = resorts.flatMap((r) => { const match = matchStation(r, all, ov); return match ? [{ key: r.key, match }] : []; });
   const wanted = new Set(matches.map((m) => m.match.triplet)), byId = new Map(all.map((s) => [s.triplet, s]));
   const series = await d.fetchHourly(all.filter((s) => wanted.has(s.triplet)), now);
-  return new Map(matches.map(({ key, match }) => {
+  const zone = new Map(resorts.map((r) => [r.key, tzlookup(r.center[1], r.center[0])]));
+  const history = matches.flatMap(({ key, match }) => {
+    const s = series.get(match.triplet);
+    return s ? stationDays(s, zone.get(key)!, now).map((day): HistoryRow => ({ key, kind: 'station', ...day })) : [];
+  });
+  const rows = new Map(matches.map(({ key, match }): [string, StationRow] => {
     const s = series.get(match.triplet);
     return [key, { match, readings: s ? stationReadings(byId.get(match.triplet)!, s, now) : null }];
   }));
+  return { rows, history };
 }
 
 /** Rebuilds the published files from saved state. Under 90% coverage, snow.json stays as it was. */

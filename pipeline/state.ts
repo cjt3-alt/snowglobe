@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Conditions, ResortDetail } from '@snowglobe/shared';
 import type { modeledReadings } from './sources/openmeteo.ts';
 import type { stationReadings } from './sources/snotel.ts';
+import type { HistoryRow } from './steps/history.ts';
 import type { StationMatch } from './steps/matchStations.ts';
 
 const HOUR = 3_600_000;
@@ -25,6 +26,8 @@ export class State {
       CREATE TABLE IF NOT EXISTS station (key TEXT PRIMARY KEY, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS calls (at INTEGER NOT NULL, n INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS calls_at ON calls (at);
+      CREATE TABLE IF NOT EXISTS history (key TEXT, day TEXT, kind TEXT, new_cm REAL, depth_cm REAL, swe_cm REAL, PRIMARY KEY (key, day, kind)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS forecast_log (key TEXT, made TEXT, cm TEXT NOT NULL, PRIMARY KEY (key, made)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);`);
   }
   tx(fn: () => void) {
@@ -63,6 +66,25 @@ export class State {
   }
   weather(): Map<string, { at: number; w: Weather }> {
     return new Map(this.db.prepare('SELECT * FROM weather').all().map((r) => [r.key as string, { at: Number(r.at), w: JSON.parse(r.data as string) as Weather }]));
+  }
+  /** Never deleted: unlike everything else here, this cannot be downloaded again. A later gap does not erase a known value. */
+  saveHistory(rows: HistoryRow[]) {
+    const q = this.db.prepare(`INSERT INTO history VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET
+      new_cm = COALESCE(excluded.new_cm, new_cm), depth_cm = COALESCE(excluded.depth_cm, depth_cm), swe_cm = COALESCE(excluded.swe_cm, swe_cm)`);
+    this.tx(() => { for (const r of rows) if (r.newCm !== null || r.depthCm !== null || r.sweCm !== null) q.run(r.key, r.day, r.kind, r.newCm, r.depthCm, r.sweCm); });
+  }
+  history(key: string): HistoryRow[] {
+    return this.db.prepare('SELECT * FROM history WHERE key = ? ORDER BY day, kind').all(key)
+      .map((r) => ({ key, day: r.day as string, kind: r.kind as HistoryRow['kind'], newCm: r.new_cm as number | null, depthCm: r.depth_cm as number | null, sweCm: r.swe_cm as number | null }));
+  }
+  /** The first forecast made each day, starting with that day, to check later against what a sensor measured. */
+  logForecasts(rows: { key: string; days: { date: string; cm: number | null }[] }[]) {
+    const q = this.db.prepare('INSERT OR IGNORE INTO forecast_log VALUES (?, ?, ?)');
+    this.tx(() => { for (const r of rows) if (r.days[0]) q.run(r.key, r.days[0].date, JSON.stringify(r.days.map((d) => d.cm))); });
+  }
+  historySpan(): { resorts: number; days: number; first: string | null; last: string | null } {
+    const r = this.db.prepare('SELECT COUNT(DISTINCT key) AS resorts, COUNT(DISTINCT day) AS days, MIN(day) AS first, MAX(day) AS last FROM history').get()!;
+    return { resorts: Number(r.resorts), days: Number(r.days), first: r.first as string | null, last: r.last as string | null };
   }
   replaceStations(rows: Map<string, StationRow>) {
     const q = this.db.prepare('INSERT INTO station VALUES (?, ?)');
