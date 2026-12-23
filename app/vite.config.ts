@@ -15,4 +15,4 @@ const dataIs404: Plugin = (() => {
   return { name: 'data-404', configureServer: (s) => { s.middlewares.use(guard(s.config.publicDir)); }, configurePreviewServer: (s) => { s.middlewares.use(guard(s.config.publicDir)); } };
 })();
 
-export default defineConfig({ plugins: [react(), dataIs404], worker: { format: 'es' }, server: { watch: { ignored: ['**/public/data/**'] } }, build: { target: 'es2023', chunkSizeWarningLimit: 1500 } });
+export default defineConfig({ plugins: [react(), dataIs404], worker: { format: 'es' }, server: { watch: { ignored: ['**/public/data/**'] } }, build: { target: 'es2023', chunkSizeWarningLimit: 1500, rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ }] } } } } });

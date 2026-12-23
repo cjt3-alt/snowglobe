@@ -1,4 +1,5 @@
 import { formatElevation, formatTemp, formatWind, type ResortDetail, type ResortIndex, type Units } from '@snowglobe/shared';
+import { snowingAt } from '../../lib/weather.ts';
 
 export function Conditions({ detail, resort, units }: { detail: ResortDetail; resort: ResortIndex; units: Units }) {
   const { mid, summit } = detail, places = [...(summit ? [{ name: 'Summit', c: summit }] : []), { name: 'Mid-mountain', c: mid }];
@@ -6,8 +7,10 @@ export function Conditions({ detail, resort, units }: { detail: ResortDetail; re
   const where = level === null ? 'No reading for the freezing level.'
     : level <= 0 ? 'Freezing level is at or below sea level, so the whole mountain is below freezing.'
     : `Freezing level ${formatElevation(level, units)}, ${level > resort.maxM ? 'above the summit' : level < resort.minM ? 'below the lowest lift' : 'partway up the mountain'}.`;
+  const snowing = snowingAt(detail);
   return (
     <>
+      {snowing && <p><b>{snowing === 'both' ? 'Snowing on the mountain.' : snowing === 'mid' ? 'Snowing at mid-mountain.' : 'Snowing at the summit.'}</b></p>}
       <table className="conditions">
         <thead><tr><th scope="col"><span className="sr">Place</span></th><th scope="col">Temp</th><th scope="col">Wind</th><th scope="col">Gusts</th></tr></thead>
         <tbody>

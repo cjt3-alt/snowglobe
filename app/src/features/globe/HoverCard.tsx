@@ -33,7 +33,7 @@ export function HoverCard({ mapRef }: { mapRef: RefObject<MapLibre | null> }) {
   if (!resort) return null;
   const reading = snow?.byKey.get(resort.key)?.[win];
   return (
-    <div className="card" ref={el} role="status">
+    <div className="card" ref={el} role={document.activeElement?.closest('.top') ? undefined : 'status' /* the focused row already says it */}>
       <strong>{resort.name}</strong>
       <span className="where">{place(resort)}</span>
       {reading && reading.value !== null ? (

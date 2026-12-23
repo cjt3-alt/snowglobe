@@ -1,12 +1,18 @@
 import { formatSnowfall } from '@snowglobe/shared';
 import { useCallback, useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { SourceLabel } from './components/SourceLabel.tsx';
+import { About } from './features/about/About.tsx';
+import { Compare } from './features/compare/Compare.tsx';
 import { Globe } from './features/globe/Globe.tsx';
 import { ResortPanel } from './features/resort/ResortPanel.tsx';
+import { closeList, SnowList } from './features/leaderboard/SnowList.tsx';
 import { Search } from './features/search/Search.tsx';
-import { openGlobe, startRouter } from './router.ts';
+import { ShakeButton } from './features/shake/ShakeButton.tsx';
+import { closePage, openGlobe, startRouter } from './router.ts';
 import { Legend } from './features/globe/Legend.tsx';
 import { loadResorts, loadSnow, STALE_MS } from './lib/data.ts';
+import { onFavoritesChanged } from './lib/favorites.ts';
 import { place } from './lib/format.ts';
 import { useStore } from './store.ts';
 
@@ -14,12 +20,13 @@ const hasWebGL2 = () => !!document.createElement('canvas').getContext('webgl2');
 
 export function App() {
   const [mapOk, setMapOk] = useState(hasWebGL2);
-  const { snow, snowError, resortError, resorts, slug } = useStore();
+  const { snow, snowError, resortError, resorts, slug, about, compare } = useStore(useShallow((s) => ({ snow: s.snow, snowError: s.snowError, resortError: s.resortError, resorts: s.resorts, slug: s.slug, about: s.about, compare: s.compare })));
   const resort = resorts?.find((r) => r.slug === slug) ?? null, unknown = !!slug && !!resorts && !resort;
   useEffect(startRouter, []);
-  useEffect(() => { document.title = resort ? `${resort.name} | Snowglobe` : 'Snowglobe'; }, [resort]);
+  useEffect(() => onFavoritesChanged((favorites) => useStore.setState({ favorites })), []);
+  useEffect(() => { document.title = about ? 'About | Snowglobe' : compare ? 'Compare | Snowglobe' : resort ? `${resort.name} | Snowglobe` : 'Snowglobe'; }, [resort, about, compare]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') openGlobe(); };
+    const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (useStore.getState().about || useStore.getState().compare) closePage(); else if (useStore.getState().slug) openGlobe(); else closeList(); };
     addEventListener('keydown', esc);
     return () => removeEventListener('keydown', esc);
   }, []);
@@ -34,10 +41,12 @@ export function App() {
   const unavailable = useCallback(() => setMapOk(false), []);
   const stale = snow && Date.now() - Date.parse(snow.generatedAt) > STALE_MS;
   return (
-    <main className={`${mapOk ? '' : 'flat'} ${resort ? 'has-panel' : ''}`}>
+    <>
+    <main inert={about || !!compare} className={`${mapOk ? '' : 'flat'} ${resort ? 'has-panel' : ''}`}>
       {mapOk ? <Globe onUnavailable={unavailable} /> : <PlainList />}
       <header>
         <h1><a href="/" onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openGlobe(); }}>Snowglobe</a></h1>
+        {!resort && <ShakeButton />}
         <Search />
       </header>
       {(resortError || snowError || stale || unknown) && (
@@ -45,8 +54,11 @@ export function App() {
           {unknown ? 'There is no resort at this address. Search for it instead.' : resortError ? 'The resort list did not load. Reload to try again.' : snowError ? 'Snow data did not load. Resorts are shown without readings.' : `Snow data last updated ${new Date(snow!.generatedAt).toLocaleString()}`}
         </p>
       )}
-      {resort ? <ResortPanel resort={resort} /> : <Legend />}
+      {resort ? <ResortPanel resort={resort} /> : <><Legend />{mapOk && <SnowList />}</>}
     </main>
+    {about && <About />}
+    {compare && <Compare slugs={compare} />}
+    </>
   );
 }
 

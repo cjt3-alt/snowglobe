@@ -8,24 +8,38 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ## Start here (updated 2026-12-23, 12:50 AM)
 
-**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is not started.
+**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is built on the branch `claude/funny-archimedes-ih8ymt`, not yet reviewed or merged.
 
 | Milestone | Status |
 |---|---|
 | M0 Data | Done |
 | M1 Globe | Done, not yet tried on a real phone |
 | M2 Search and flight | Done, not yet tried on a real phone |
-| M3 Snow panel | Done. Stake redrawn 2026-12-23; the taller ground stake waits for the owner's look (7.4) |
+| M3 Snow panel | Done. Stake redrawn and merged 2026-12-23 (7.4) |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | Not started. Installable app dropped |
+| M5 Finish | **Built on a branch, waiting for the owner's review.** It has: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test, side-by-side compare. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
-2. **Look at the phone sheet.** In one check a blank area showed below the panel after a script scrolled to the stake. The script may have caused it. Confirm that normal scrolling and tabbing cannot.
-3. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-4. **M5:** favorites (including the button left out of M3), "Most new snow" list, shake, falling snow, accessibility pass, about page.
-5. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
-6. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
+2. ~~Redesign the snow stake (7.4).~~ Done and merged into `main` 2026-12-23.
+3. ~~Look at the phone sheet.~~ Done, see the build log.
+4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
+5. **Review M5** on the branch, on the laptop with live data: favorites, "Most new snow" list, shake, falling snow, about page and compare. See "Not tested in the cloud" below. Then decide whether to merge.
+6. **Choose from the proposals in section 13.**
+7. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
+8. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
+
+### Waiting for the owner
+1. **Read the wording on the about page** before anything goes public, above all "Before you go" and the line that says our resort files are shared under the same open license (ODbL). It follows section 10, but it speaks in your name.
+2. **Merging M5.** The snow stake is already in `main`, and `main` has been brought into this branch, so it merges cleanly.
+
+### Not tested in the cloud
+The cloud machine has no graphics card and is not a phone. Map tiles were blocked while this was built; the owner allowed them at the end, so the globe, the list highlight, shake and falling snow got one look over the real map. These still need the laptop and a phone:
+- Smoothness: the 50 frames a second goal, and whether the snow and the shake slow a phone down.
+- Real touch: dragging the sheet, tapping dots, and phone shake on an iPhone and an Android phone.
+- A real screen reader. Only automatic checks and keyboard use were tested.
+- Safari and Firefox. Only Chromium was used.
+- The snow list, search and Shake with all 3,801 real resorts. The samples have 8.
 
 ### Running it
 Run these in the project folder. On the owner's laptop, its path is in their own copy of this file:
@@ -38,6 +52,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 | `npm run schedule` / `npm run unschedule` | Turns the hourly updates on or off |
 | `npm run sample` | In a fresh clone without data: loads 8 sample resorts, frozen on 2026-12-23. Never overwrites real data |
 | `npm test` and `npm run typecheck` | Checks the code |
+| `npm run e2e` | Clicks through the built app in a browser, on the sample resorts. On Windows it uses the installed Edge (not tried yet) |
 
 **Working in the cloud:** the code is in a private GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `snow`, `geo` or `schedule` there: the weather service refuses shared cloud addresses, and the owner's laptop does that job.
 
@@ -48,7 +63,18 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, decision.** Modeled snow depth was typically off by about half, so it is hidden unless a sensor backs it.
 - **Dec 23, M3.** Snow stake, past 3 days and next 7, conditions, freezing level, mountain facts, sources, draggable phone sheet. Compared with live resort pages: Mammoth and Niseko matched, St. Anton was far too low.
 - **Dec 23, M4.** Hourly Windows task that refreshes only what is due, counts every weather call, keeps the last good data on failure and catches up after sleep. The first live run found that Scandinavian forecasts have no freezing level, which is now handled. 65 tests pass.
+- **Dec 23, daily history (A3).** Every update now saves finished days for each resort. Nothing in the app shows it yet.
 - **Dec 23, decisions.** Updates run on this PC for now. The installable app is out. The stake gets a more realistic drawing.
+- **Dec 23, phone sheet fixed.** The blank area was real: the page behind the sheet was about 15,000 px tall, hidden but still scrollable, so a script could slide the whole app up. Wheel scrolling, tabbing and focus did not trigger it in Chromium, but other things that scroll to an item, such as find-in-page, might have. Now nothing outside the panel can scroll. Tabbing into a lowered sheet also opens it to half, so the focused link is visible.
+- **Dec 23, favorites.** A star button in the resort panel. Favorites are kept in this browser under the resort's stable key, and come first in the search box before you type. Search rows now also show how old each reading is.
+- **Dec 23, "Most new snow" list.** The top 20 for the chosen time window, everywhere or in one country or region. Every row has its source and age. Pointing at a row rings its dot in red. On a wide screen it sits at the right; on a phone it opens from a button in the legend.
+- **Dec 23, shake.** The Shake button stirs up snow inside the globe, then flies to a random resort with 6 in or more in the last 72 hours, or one of the top 20 if there is none. On a phone, "Use phone shake" is a separate button, so an iPhone only asks for permission after that tap. Tested with made-up motion readings, **not with a real phone in hand.**
+- **Dec 23, falling snow.** Light snow drifts over the mountain when the latest weather there says it is snowing, and the panel says "Snowing at the summit" (or mid-mountain) so the reason is visible. Checked with St. Anton (snowing) and Niseko (cloudy, no flakes).
+- **Dec 23, about page.** At `/about`, linked from the legend and from the sources in every resort panel. Explains Reported, Station and Modeled in plain words, why most resorts show no depth, how fresh the numbers are, credits, the safety line and what is stored in the browser.
+- **Dec 23, accessibility and speed.** Results and what is left are at the end of section 8. Fixed: closing a resort returns the focus to the row you came from, a phone keyboard no longer pops up on Back, the legend no longer covers the search box on a sideways phone, the title fits 320 px screens, green run names are darker, and a resort's own dot no longer covers its runs. Loading is about a quarter faster.
+- **Dec 23, end-to-end test.** `npm run e2e` opens the built app in a real browser at desktop and phone size, searches "alta", presses Enter, checks the depth and its source, and goes back. It also checks favorites, the blank-sheet fault, and that no weather service is called. All of it passes in the cloud.
+- **Dec 23, looked at over the real map.** That showed one fault, now fixed and tested: pointing at a list row with the mouse did not ring its dot.
+- **Dec 23, compare two resorts.** "Compare" beside the local time in a resort panel, then pick the second one. Same numbers, side by side, each with its source and age.
 - **Dec 23, stake redesign.** Two drawings now: a storm table where only new snow is known, and a tall ground stake where a sensor gives the depth. Numbers are painted on the board, and the snow has a cut side showing the last three days. Checked in inches and cm at desktop and phone width. 71 tests pass.
 - **Dec 23, taller ground stake.** More board above the snow, and a cutaway down to the ground. Also fixed: a depth like "127 cm" broke onto two lines above the stake. The storm table is unchanged. 72 tests pass.
 
@@ -69,6 +95,8 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 ## 1. Product
 
 **User:** someone who skis and is asking "where is it good right now?" or "how is my mountain doing?"
+
+**The goal, in the owner's words (2026-12-23):** "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort". Ideas for getting closer to it are in section 13.
 
 **The three things it must do well**
 1. Show at a glance where on Earth it has snowed in the last 72 hours.
@@ -93,20 +121,21 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - Hover (desktop) or first tap (mobile): name, region, 72 h total, source label. Click or second tap: fly in.
 - Window control: `24h | 48h | 72h | Next 3 days`. Recolors dots without refetching.
 - "Most new snow" list: top 20 for the selected window, filterable by country/region. Hovering a row highlights its dot.
+  - **[built]** Always open from 1,000 px wide. Below that a button in the legend opens it as the bottom sheet. Resorts with no reading are left out, and an empty list says whether there was no snow or no reading. A highlighted dot shows even when its tier is hidden at that zoom, but a resort on the far side of the globe stays out of sight.
 
 ### 2.2 Search
 - Opens with `/` or `Cmd/Ctrl+K`, or a tap on the search field.
 - Entirely client-side over `resorts.json`. Matches name, region and country; tolerates typos and missing accents ("chamonix", "niseko", "st anton").
-- Rank: exact core name (ignoring words like "ski area"), exact prefix, then resort size, then fuzzy score. Without the first rule "alta" opens Alta Badia in Italy, which has 59 lifts to Alta's 11 **[built]**. Favorites first when the query is empty.
-- Each row: name, region, 72 h total. Arrow keys and Enter work. Results are a proper ARIA combobox.
+- Rank: exact core name (ignoring words like "ski area"), exact prefix, then resort size, then fuzzy score. Without the first rule "alta" opens Alta Badia in Italy, which has 59 lifts to Alta's 11 **[built]**. Favorites first when the query is empty, in the order they were added, then the 8 with the most new snow **[built]**.
+- Each row: name, region, 72 h total with its source and age. Arrow keys and Enter work. Results are a proper ARIA combobox.
 
 ### 2.3 Resort (`/r/:slug`)
 - Camera flies from space to the mountain: about 3.5 s, ending near pitch 60, bearing facing the slope (see 6.4).
 - Runs drawn in the local difficulty colors, lifts as lines with end markers, names at close zoom.
-- Snow panel: right side on desktop (about 400 px), draggable bottom sheet on mobile (peek / half / full).
+- Snow panel: right side on desktop (about 400 px), draggable bottom sheet on mobile (peek / half / full). Only the panel's own content scrolls: the page uses `overflow: clip`, because `hidden` can still be scrolled by a script **[built]**.
 
 **Snow panel, top to bottom**
-1. Name, region, local time, favorite button.
+1. Name, region, local time, favorite button **[built]**: beside "Back to the globe", so it stays in reach when the phone sheet is lowered.
 2. **Snow stake** (section 7.4): depth plus 24/48/72 h, each with its source label.
 3. Past 3 days and next 7 days as one continuous bar strip, with "now" marked. Past solid, forecast hatched.
 4. Summit and mid-mountain conditions: temperature, wind, gusts, freezing level against the resort's own elevation range.
@@ -120,6 +149,11 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - No snow data for a resort: hollow dot, panel says "No snow reading for this resort yet".
 - Off-season hemisphere: show the resort normally with "Likely closed for the season" only when a real source says closed. Do not infer it.
 - WebGL2 unavailable: render the list, search and snow panel without a map.
+
+### 2.5 Compare (`/compare/:slug/:slug`) [built]
+- Opened from a resort panel. The second resort is picked with the same search. The address can be shared.
+- Depth, new snow, forecast, temperature, wind, summit, vertical, lifts and run length, side by side, on one page over the map.
+- No winner is marked. When one number is from a station and the other is modeled, a line says the difference may come from the method.
 
 ---
 
@@ -399,6 +433,12 @@ SPEC.md  CLAUDE.md
 - `pipeline/state/state.sqlite` holds the latest readings, a lock, and every Open-Meteo call including retries. Our ceilings are 4,500 an hour, 9,000 a day and 280,000 a month over rolling windows. At a ceiling the run stops and the next check continues with the most overdue resorts.
 - `generatedAt` in `snow.json` is the age that 90% of tier 1 and 2 weather beats, not the publish time. Otherwise a station update would hide failed weather.
 - Sensor readings over 6 h old are dropped and the field falls back to Modeled, or to no depth.
+- **Daily history** (tables `history` and `forecast_log` in the same file): new snow and depth for each finished local day, kept forever, station and modeled in separate rows and never blended. Sensors also store snow water. It uses downloads we already make, so it costs no calls.
+  - Each weather download reaches back three days and each sensor download five, so a laptop that is off for a day or two still fills in. Longer gaps stay empty.
+  - A day's depth is the reading at local midnight. Unknown stays null.
+  - Modeled depth is stored only to judge the model later (section 12). Never show it.
+  - At resorts with a sensor, the first forecast of each day is kept to compare with what fell.
+  - This cannot be downloaded again, unlike the rest of `state.sqlite`. Do not delete that file. It exists only on the owner's laptop.
 - `npm run status` shows age, calls used and recent problems. Task Scheduler itself always reports success, because the hidden window swallows the exit code.
 - Modeled and Station depth are compared daily in `pipeline/out/depth-comparison.jsonl`.
 
@@ -483,7 +523,7 @@ Give every dot a 1 px `--snow` outline. Always show the legend. Check the steps 
 
 ### 7.4 Signature element: the snow stake
 
-**Status: redrawn 2026-12-23 [built]. The ground stake was then made taller with a cutaway, which the owner asked for and has yet to look at.** The idea stayed, and so did the numbers and side labels. The brief below is kept for reference.
+**Status: redrawn 2026-12-23, then the ground stake was made taller with a cutaway. The owner had it merged the same day [built].** The idea stayed, and so did the numbers and side labels. The brief below is kept for reference.
 
 **How it was built** (`app/src/components/SnowStake.tsx`, scales in `app/src/lib/stake.ts`)
 - The number painted in a block belongs to the mark at the top of that block. On the storm table a number the snow would partly cover is left off, because half a digit can be misread.
@@ -535,8 +575,8 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 
 ### 7.5 The snow globe idea, used lightly
 - A thin glass rim highlight around the globe at low zoom, plus a soft shadow beneath. No wooden base, no cartoon.
-- **Shake it:** a button (and optionally phone shake, which needs iOS permission) sends a flurry around the globe, then lands on a random resort with 6+ inches in the last 72 hours. If none qualify, use the current top 20.
-- In resort view, light snow falls only if the current weather code says it is snowing there. Canvas overlay, at most 150 flakes, paused when the tab is hidden.
+- **Shake it:** a button (and optionally phone shake, which needs iOS permission) sends a flurry around the globe, then lands on a random resort with 6+ inches in the last 72 hours. If none qualify, use the current top 20. **[built]** Never the same resort twice in a row. With reduced motion it goes straight there with no flurry. Phone shake works only while the globe is showing, needs three hard back-and-forth pushes within a second, and starts off on each visit.
+- In resort view, light snow falls only if the current weather code says it is snowing there. Canvas overlay, at most 150 flakes, paused when the tab is hidden. **[built]** Counts snowfall, snow grains and snow showers at mid-mountain or summit, not freezing rain or thunderstorms. A weather reading over 6 h old does not count as "now", so between the twice-daily refreshes the snow stops. It switches itself off if the page stays below 30 frames a second for about 4 seconds, not counting the first 3.
 
 ### 7.6 Copy
 - Plain and specific: "14 in since Saturday", not "Epic powder alert!"
@@ -557,6 +597,13 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 - Everything on the map is also reachable through search and the list, by keyboard, with visible focus.
 - WCAG AA text contrast. Panel opening moves focus; closing returns it.
 
+**Checked 2026-12-23 [built]**, in Chromium in the cloud, at 320, 375, 740, 1000 and 1280 px wide:
+- **Automatic check (axe, WCAG 2.2 AA):** globe, list, search, resort, about and compare pages. One remark is left: it wants the scrolling search results to be focusable. They follow the arrow keys, which is the normal pattern, so it stays.
+- **Contrast:** all text colors pass on the panels. Text over the map itself was not measured. The two palest steps of the snow scale are faint against the white legend; the words beside them carry the meaning.
+- **JavaScript without MapLibre:** 130 KB gzipped, under the 150 KB limit. MapLibre is now a separate file (261 KB), so an app update does not download it again.
+- **Loading:** about 2.9 s until the globe has its dots and controls, down from 3.9 s, with a made-up 3,801-resort world on a simulated 4G connection and a processor slowed four times. **That misses the 2.5 s goal**, but this machine also has no graphics card, so only a real phone can settle it. The gain came from fetching the data files at once and building the search index after the globe.
+- **Falling snow** turns itself off on a slow device. Lowering the terrain exaggeration was not built, because it would not give the device any less to draw.
+
 ---
 
 ## 9. Tests that matter
@@ -568,7 +615,7 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 - **Source priority:** Reported beats Station beats Modeled, per field.
 - **Stable keys:** rebuild with changed `id` hashes; slugs and favorites still resolve.
 - **Station matching:** Alta matches a station within range; a resort with none returns null.
-- **End to end:** search "alta", press Enter, panel shows a depth with a source label, back returns to the globe.
+- **End to end:** search "alta", press Enter, panel shows a depth with a source label, back returns to the globe. **[built]** `app/e2e/alta.e2e.ts`, on the frozen samples, so today's weather cannot break it.
 
 **Sanity check:** once a week, compare Modeled with Station depth at the matched resorts and log the error. If modeled depth is typically off by more than 50%, hide it and show only snowfall.
 
@@ -586,6 +633,8 @@ Show in the map corner and on an `/about` page:
 - OpenFreeMap; EOX's required line when satellite is on
 
 Also add: "Informational only. Not for avalanche or safety decisions." Do not use resort logos or their trail map artwork.
+
+**[built]** The about page lies over the map, so closing it returns to exactly what was open. It leaves out NASA GIBS and EOX, because neither layer is in the app. Whoever hosts the site must send `/about` and `/r/...` to `index.html`.
 
 ---
 
@@ -619,7 +668,7 @@ Stations are believable and mostly low, as their label says. **The model caught 
 **M3. Snow panel.** Stake, strip, conditions, source labels, every state in 2.4.
 *Done when:* a western US resort, an Alpine resort and a Japanese resort all read correctly and honestly.
 
-*Built 2026-12-23.* The favorite button waits for favorites in M5. Modeled new snow, compared by eye with the resorts' own live pages:
+*Built 2026-12-23.* The favorite button came with favorites in M5. Modeled new snow, compared by eye with the resorts' own live pages:
 
 | | Resort | Snowglobe (Modeled) |
 |---|---|---|
@@ -634,9 +683,9 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 *Built 2026-12-23, three-day check still to pass.* It runs on the owner's PC for now. A simulated three days at full size stayed inside every limit.
 
-**M5. Finish.** "Most new snow" list, favorites, shake, falling snow, accessibility pass, about page. The installable app (PWA) was dropped on 2026-12-23.
+**M5. Finish.** "Most new snow" list, favorites, shake, falling snow, accessibility pass, about page. *Built 2026-12-23 on a branch, not yet reviewed or merged.* The installable app (PWA) was dropped on 2026-12-23.
 
-**Later:** licensed resort reports, season-to-date and "compared with normal" from SNOTEL history, side-by-side compare, powder alerts, pass filters (Epic, Ikon), webcams.
+**Later:** licensed resort reports, season-to-date and "compared with normal" from SNOTEL history, ~~side-by-side compare~~ (built, 2.5), powder alerts, pass filters (Epic, Ikon), webcams.
 
 ---
 
@@ -648,6 +697,65 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ---
 
+## 13. Proposals (2026-12-23, waiting for the owner)
+
+**A3 is approved and built. Nothing else here is.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
+
+**What prompted it.** The owner's goal: "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort." The app today is strongest at "where in the world did it snow?". For someone following one mountain it has gaps:
+- It opens on a globe that is half empty ocean, and their mountain is a search away every time.
+- Nothing says what changed since they last looked.
+- At Alta the biggest number is depth (50 in), which barely moves from day to day. The news, 16 in of new snow, is in small text under the stake.
+- The forecast shows how much snow falls, but not when, how cold or how windy.
+- Every section of the panel has the same weight, so it reads as a report and not as an answer.
+
+### A. More useful for one mountain
+
+| | Proposal | Why | Needs |
+|---|---|---|---|
+| **A1** ★ | **My mountain.** Mark one favorite as home. The app opens there, with the globe one tap away | Turns a search into a glance | Favorites (M5) |
+| **A2** ★ | **One-sentence answer** at the top, built only from the numbers: "16 in of new snow in 3 days. Dry until Friday, then about 6 in by Sunday." Forecast parts say they are modeled | The thing people came for, in two seconds | Nothing new |
+| **A3** ✓ | **Keep history.** Built 2026-12-23, see 5.5 | A4 and A5, and a fair check of the forecast, depend on it | Done |
+| **A4** | **Since your last visit:** "+9 in since Sunday morning" | Real updates, without accounts | A3 |
+| **A5** | **Season chart:** depth and new snow by day, starting from the day we began recording | Shows whether the base is building | A3 |
+| **A6** ★ | **When it snows:** the next 48 hours in blocks of a few hours, with temperature and wind | "Overnight, cold and calm" and "midday, windy" are different ski days | Already downloaded, just not published |
+| **A7** | **Rain or snow line** through the day against the resort's bottom and top | Best early warning for a wet day, above all in the Alps and Japan | Already downloaded. Blank in Scandinavia |
+| **A8** | **Compared with normal:** "120% of usual for this date" at sensor resorts | Gives a depth number meaning | SNOTEL medians **[verify]**. Sensor resorts only |
+| **A9** | **My list:** 3 to 5 favorites side by side, with new snow and next 3 days | Choosing where to go this weekend | Favorites (M5), compare |
+| **A10** | **Morning email** for chosen resorts, only when snow passes an amount they set | True updates without opening the app | **Owner's decision.** Section 1 rules out alerts for v1. Needs a sending service and stored addresses |
+
+### B. More beautiful
+
+| | Proposal | Detail |
+|---|---|---|
+| **B1** ★ | **Lead with the news.** With 1 in or more of new snow in 72 h, that is the 64 px number and depth comes second. Otherwise depth leads | One rule, and the page changes with the weather |
+| **B2** ★ | **Mountain light.** Tint sky, shadows and snow by the resort's local time: blue before dawn, gold at sunrise, clear at noon, pink alpenglow, moonlit night | The most beautiful change for the effort. Data colors and text contrast never change. No stars or neon (7.1) |
+| **B3** | **Weather in the scene.** Falling snow is already in 7.5. Add low cloud when overcast and blowing snow off ridges in strong wind, from the current reading only | The view itself tells you the conditions |
+| **B4** | **Fresh snow on the terrain.** The mountain whitens with new snow, and more ground shows when it is thin | Makes the number visible. Must read as an illustration, never as measured coverage |
+| **B5** ★ | **A panel that breathes.** Answer, stake and forecast first. Conditions, mountain facts and sources fold below, with more space and fewer rules. The source label by each number always stays visible | The first screen becomes one composed picture |
+| **B6** | **A better first view.** Tilt the globe to the hemisphere in season and frame the ski regions. Slow sunlight across it | Less empty Atlantic, more mountains |
+| **B7** | **Dots that glow softly where it is snowing now** | The globe feels alive. Off with reduced motion |
+| **B8** | **Signpost details.** Resort name on a routed wooden sign, difficulty signs like the real ones, and the stake from 7.4 in the same style | One family of objects from a real ski hill |
+| **B9** | **Share card:** a picture of the mountain, stake, date and source | A nice thing to send friends. No resort logos |
+
+### C. Small fixes seen while looking
+- Strip labels "72–48", "48–24", "24–0" run into each other and take working out. Use day names, or "3 days ago", "2 days ago", "Last 24 h".
+- "Freezing level is at or below sea level, so the whole mountain is below freezing" can be "The whole mountain is below freezing."
+- "Station · SNOTEL 1308 Atwater" can be "Atwater sensor, 0.9 mi away", with the full name under Sources.
+- The zero with a slash through it looks technical in small figures. Try the font's plain zero, or National Park for data.
+- On phones the disclaimer takes more room than the legend. Shorten it and link to the about page.
+
+### Suggested order
+1. ~~**A3**~~ Done 2026-12-23.
+2. **B1, A2 and B5** together with the new stake: they all redesign the same first screen.
+3. **A1**, once favorites are merged.
+4. **A6**, then **B2**.
+
+Everything else can wait until those are in and used for a week.
+
+**Still true for all of these:** every number keeps its source and age, estimates look like estimates, missing data stays missing, and no text tells anyone a slope is safe.
+
+---
+
 ## Pick-up prompt for Claude Code
 
-> Read "Start here" and section 7.4 of this file. Run `npm run status` and tell me how the overnight updates went. Then suggest which of the next steps to take first.
+> Read "Start here" and section 13 of this file. Run `npm run status` and tell me how the updates went and whether daily history is being saved. Then suggest which of the next steps to take first.

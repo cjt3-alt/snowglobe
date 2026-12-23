@@ -20,7 +20,7 @@ function sign(shape: Exclude<Shape, null>, color: string) {
 }
 
 export function addResortLayers(map: Map, before: string) {
-  for (const [shape, color] of [['circle', '#1E8A44'], ['square', '#1668B8'], ['diamond', '#12222B'], ['double', '#12222B']] as const) map.addImage(`sign-${shape}`, sign(shape, color), { pixelRatio: 2 });
+  for (const [shape, color] of [['circle', '#1B7D3E'], ['square', '#1668B8'], ['diamond', '#12222B'], ['double', '#12222B']] as const) map.addImage(`sign-${shape}`, sign(shape, color), { pixelRatio: 2 });
   map.addSource('runs', { type: 'geojson', data: EMPTY, tolerance: 0.2 });
   map.addSource('lifts', { type: 'geojson', data: EMPTY });
   const wide = (a: number, b: number) => ['interpolate', ['exponential', 1.5], ['zoom'], 10, a, 16, b] as never;

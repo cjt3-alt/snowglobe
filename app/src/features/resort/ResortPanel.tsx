@@ -1,17 +1,20 @@
 import { formatDepth, formatDistance, formatElevation, formatSnowfall, type ResortDetail, type ResortGeo, type ResortIndex } from '@snowglobe/shared';
 import { useEffect, useRef, useState } from 'react';
+import { AboutLink } from '../../components/AboutLink.tsx';
 import { SnowStake } from '../../components/SnowStake.tsx';
 import { SnowStrip } from '../../components/SnowStrip.tsx';
 import { SourceLabel } from '../../components/SourceLabel.tsx';
 import { loadDetail, loadGeo } from '../../lib/data.ts';
+import { returnFocus } from '../../lib/focus.ts';
 import { ago, place } from '../../lib/format.ts';
-import { openGlobe } from '../../router.ts';
+import { compareWith, openGlobe } from '../../router.ts';
 import { useStore } from '../../store.ts';
 import { Conditions } from './Conditions.tsx';
+import { FavoriteButton } from './FavoriteButton.tsx';
 import { RunKey } from './RunKey.tsx';
 import { Sheet } from './Sheet.tsx';
 
-function useFile<T>(load: (slug: string) => Promise<T | null>, slug: string): T | null | undefined {
+export function useFile<T>(load: (slug: string) => Promise<T | null>, slug: string): T | null | undefined {
   const [state, setState] = useState<{ slug: string; value: T | null }>();
   useEffect(() => { let live = true; void load(slug).then((value) => { if (live) setState({ slug, value }); }); return () => { live = false; }; }, [load, slug]);
   return state?.slug === slug ? state.value : undefined;
@@ -22,7 +25,7 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
   const geo = useFile<ResortGeo>(loadGeo, resort.slug), detail = useFile<ResortDetail>(loadDetail, resort.slug);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, [resort.slug]);
-  useEffect(() => () => document.getElementById('search')?.focus({ preventScroll: true }), []);
+  useEffect(() => returnFocus, []);
 
   // The detail file may be newer than the globe's. Fall back to the globe's reading if it is missing.
   const s = detail === undefined ? undefined : (detail?.summary ?? snow?.byKey.get(resort.key) ?? null);
@@ -30,8 +33,9 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
   return (
     <Sheet labelledBy="resort-name">
       <button type="button" className="back" onClick={openGlobe}>Back to the globe</button>
+      <FavoriteButton resortKey={resort.key} />
       <h2 id="resort-name" ref={title} tabIndex={-1}>{resort.name}</h2>
-      <p className="where">{place(resort)}{detail && <> · <LocalTime tz={detail.tz} /></>}</p>
+      <p className="where">{place(resort)}{detail && <> · <LocalTime tz={detail.tz} /></>} · <button type="button" className="text" onClick={() => compareWith(resort.slug, null)}>Compare</button></p>
 
       {s === undefined ? <p className="loading">Loading snow…</p> : s === null || (s.new72.value === null && depth === null) ? <p className="loading">No snow reading for this resort yet</p> : (
         <section aria-label="Snow">
@@ -83,6 +87,7 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
         {detail?.station && s && s.depth.kind === 'station' && <li><b>{detail.station.name} station</b>, {formatElevation(detail.station.elevationM, units)}, {formatDistance(detail.station.distanceKm, units)} away. USDA NRCS SNOTEL, read {ago(s.depth.observedAt)}.</li>}
         {detail && <li><b><a href="https://open-meteo.com/">Open-Meteo</a></b> weather model, for {formatElevation(detail.forecast.elevationM, units)}. Read {ago(detail.forecast.observedAt)}.</li>}
         <li><b>OpenSkiMap</b> runs, lifts and elevations, from OpenStreetMap and Skimap.org.</li>
+        <li><AboutLink>What Reported, Station and Modeled mean</AboutLink></li>
       </ul>
     </Sheet>
   );

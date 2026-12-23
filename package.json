@@ -16,12 +16,14 @@
     "schedule": "node pipeline/cli.ts schedule",
     "unschedule": "node pipeline/cli.ts unschedule",
     "test": "vitest run",
+    "e2e": "playwright test",
     "typecheck": "tsc -p tsconfig.json",
     "sample": "node app/load-sample.mjs",
     "dev": "npm run dev -w app",
     "build": "npm run build -w app"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
