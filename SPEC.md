@@ -1,0 +1,644 @@
+# Snowglobe: build spec
+
+A globe of the world's ski resorts. Spin it, search it, fly into a mountain in 3D, and see what the snow is doing: base depth, last 24/48/72 hours, and the forecast.
+
+Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]** were checked against the live source on 2026-12-22. Anything marked **[verify]** needs a check before you rely on it. **[built]** marks findings from building M0 and M1 on 2026-12-22.
+
+---
+
+## Start here (updated 2026-12-23, 12:50 AM)
+
+**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is not started.
+
+| Milestone | Status |
+|---|---|
+| M0 Data | Done |
+| M1 Globe | Done, not yet tried on a real phone |
+| M2 Search and flight | Done, not yet tried on a real phone |
+| M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
+| M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
+| M5 Finish | Not started. Installable app dropped |
+
+### Next steps, in order
+1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
+2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
+3. **Look at the phone sheet.** In one check a blank area showed below the panel after a script scrolled to the stake. The script may have caused it. Confirm that normal scrolling and tabbing cannot.
+4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
+5. **M5:** favorites (including the button left out of M3), "Most new snow" list, shake, falling snow, accessibility pass, about page.
+6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
+7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
+
+### Running it
+Run these in the project folder. On the owner's laptop, its path is in their own copy of this file:
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Opens the app at http://localhost:5173 |
+| `npm run status` | Age of the data, calls used, recent problems |
+| `npm run update` | Refreshes whatever is due now |
+| `npm run schedule` / `npm run unschedule` | Turns the hourly updates on or off |
+| `npm run sample` | In a fresh clone without data: loads 8 sample resorts, frozen on 2026-12-23. Never overwrites real data |
+| `npm test` and `npm run typecheck` | Checks the code |
+
+**Working in the cloud:** the code is in a private GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `snow`, `geo` or `schedule` there: the weather service refuses shared cloud addresses, and the owner's laptop does that job.
+
+### Build log
+- **Dec 22, M0.** Built the list of 3,801 resorts with permanent addresses, worldwide snow estimates and 108 matches to real snow sensors. Compared Alta and Snowbird with their own sites: sensors were close but low, and the weather model caught about a quarter of Alta's storm.
+- **Dec 22, M1.** Painted globe with every resort colored by snowfall over 24, 48 or 72 hours or the next 72, a legend, hover cards, inches or cm.
+- **Dec 23, M2.** Search, the flight into a 3D mountain with runs and lifts, a web address per resort, and Back.
+- **Dec 23, decision.** Modeled snow depth was typically off by about half, so it is hidden unless a sensor backs it.
+- **Dec 23, M3.** Snow stake, past 3 days and next 7, conditions, freezing level, mountain facts, sources, draggable phone sheet. Compared with live resort pages: Mammoth and Niseko matched, St. Anton was far too low.
+- **Dec 23, M4.** Hourly Windows task that refreshes only what is due, counts every weather call, keeps the last good data on failure and catches up after sleep. The first live run found that Scandinavian forecasts have no freezing level, which is now handled. 65 tests pass.
+- **Dec 23, decisions.** Updates run on this PC for now. The installable app is out. The stake gets a more realistic drawing.
+
+---
+
+## 0. How to use this spec
+
+- Build one milestone at a time (section 11). Stop at each "Done when" and show it running before starting the next.
+- Four rules override everything else:
+  1. **Never show a snow number without its source and age.** See section 3.
+  2. **Never scrape OnTheSnow, OpenSnow, or resort websites.** Use the licensed route in 4.5 or leave the field empty.
+  3. **The browser never calls a weather API.** Scheduled scripts fetch data and write files. The browser reads files.
+  4. **Missing data is shown as missing.** Never fill it with 0 or a guess.
+- If a source behaves differently from this spec, trust the source, tell me, and update this file.
+
+---
+
+## 1. Product
+
+**User:** someone who skis and is asking "where is it good right now?" or "how is my mountain doing?"
+
+**The three things it must do well**
+1. Show at a glance where on Earth it has snowed in the last 72 hours.
+2. Get from typing "alta" to looking at Alta in 3D in under 5 seconds.
+3. Give a trustworthy snow picture of one resort on one screen.
+
+**In v1:** globe, search, resort view with 3D terrain, runs and lifts, snow panel, "most new snow" list, favorites saved on the device, inches/cm toggle, shareable URLs.
+
+**Not in v1:** accounts, native apps, lift ticket prices, trip booking, user reports, avalanche forecasts, push alerts.
+
+**Website, not native app.** MapLibre's globe works on the web but not in MapLibre Native, so a native build would lose the core idea. Make it responsive. **An installable app (PWA) is out for now (decided 2026-12-23).**
+
+---
+
+## 2. Screens and behavior
+
+### 2.1 Globe (home, `/`)
+- Opens centered on the user's hemisphere by time zone (no location prompt), rotating slowly. Rotation stops permanently on first interaction.
+- One dot per resort. **Color = snow in the last 72 h. Size = resort size (lift count).**
+- Low zoom shows only tier 1 resorts (section 5.3). Tier 2 appears from about zoom 4, tier 3 from about zoom 6.
+- Do not use numbered cluster bubbles; they hide the snow pattern. Thin the dots by tier instead.
+- Hover (desktop) or first tap (mobile): name, region, 72 h total, source label. Click or second tap: fly in.
+- Window control: `24h | 48h | 72h | Next 3 days`. Recolors dots without refetching.
+- "Most new snow" list: top 20 for the selected window, filterable by country/region. Hovering a row highlights its dot.
+
+### 2.2 Search
+- Opens with `/` or `Cmd/Ctrl+K`, or a tap on the search field.
+- Entirely client-side over `resorts.json`. Matches name, region and country; tolerates typos and missing accents ("chamonix", "niseko", "st anton").
+- Rank: exact core name (ignoring words like "ski area"), exact prefix, then resort size, then fuzzy score. Without the first rule "alta" opens Alta Badia in Italy, which has 59 lifts to Alta's 11 **[built]**. Favorites first when the query is empty.
+- Each row: name, region, 72 h total. Arrow keys and Enter work. Results are a proper ARIA combobox.
+
+### 2.3 Resort (`/r/:slug`)
+- Camera flies from space to the mountain: about 3.5 s, ending near pitch 60, bearing facing the slope (see 6.4).
+- Runs drawn in the local difficulty colors, lifts as lines with end markers, names at close zoom.
+- Snow panel: right side on desktop (about 400 px), draggable bottom sheet on mobile (peek / half / full).
+
+**Snow panel, top to bottom**
+1. Name, region, local time, favorite button.
+2. **Snow stake** (section 7.4): depth plus 24/48/72 h, each with its source label.
+3. Past 3 days and next 7 days as one continuous bar strip, with "now" marked. Past solid, forecast hatched.
+4. Summit and mid-mountain conditions: temperature, wind, gusts, freezing level against the resort's own elevation range.
+5. Mountain facts: vertical, summit and low elevation, lift count, run kilometers by difficulty.
+6. Links: official website. Always include "Check the resort's own report before you travel."
+7. Sources, with the time each was updated.
+
+### 2.4 States to design
+- Loading: globe renders immediately from bundled data; dots fade in when snow data arrives.
+- Weather older than 13 h (refreshes are 12 h apart, so 13 h means one was missed): banner "Snow data last updated [time]".
+- No snow data for a resort: hollow dot, panel says "No snow reading for this resort yet".
+- Off-season hemisphere: show the resort normally with "Likely closed for the season" only when a real source says closed. Do not infer it.
+- WebGL2 unavailable: render the list, search and snow panel without a map.
+
+---
+
+## 3. The data honesty model (read before building anything)
+
+There is no free, worldwide, legal feed of what resorts report. So the app has three kinds of number, and they must never be blended:
+
+| Label in UI | Meaning | Source | Coverage |
+|---|---|---|---|
+| **Reported** | The resort's own published figure | Licensed API only (4.5) | None in v1 |
+| **Station** | Physical sensor near the resort | SNOTEL (4.3) | Western US |
+| **Modeled** | Weather model estimate | Open-Meteo (4.2) | Worldwide |
+
+**Display rules**
+- Pick the best available per field: Reported, then Station, then Modeled. Show the label beside the number, always.
+- Call it **"Snow depth"** for Station and Modeled. Reserve **"Base depth"** for Reported. A sensor in a meadow and a groomed base with snowmaking are different things.
+- **Decided 2026-12-23: modeled depth is not shown or published.** Where no sensor or resort report exists the panel says "no reliable snow depth". The rest of this bullet applies only if that is reversed after the M4 comparison.
+- Modeled depth is the weakest number in the app: model grid cells are kilometers wide and ignore snowmaking and grooming. Round it (nearest 5 in / 10 cm) and prefix with `~`.
+- Station rows name the station, distance, and elevation: "Atwater station, 8,750 ft, 0.4 mi away".
+- Never compute 72 h snowfall as `depth now − depth 72 h ago`. Snow settles, so that undercounts (see 4.3).
+
+```ts
+type SourceKind = 'reported' | 'station' | 'modeled';
+
+interface Reading {
+  value: number | null;      // always metric internally: cm, m, °C, km/h
+  kind: SourceKind;
+  sourceName: string;        // "Open-Meteo", "SNOTEL 1308 Atwater"
+  observedAt: string;        // ISO 8601 UTC
+  elevationM?: number;
+  note?: string;
+}
+```
+
+---
+
+## 4. Data sources
+
+### 4.1 Resorts, runs, lifts: OpenSkiData (the OpenSkiMap dataset)
+
+Daily rebuild from OpenStreetMap and Skimap.org. Page: https://openskidata.org
+
+| File | URL | Size [tested] |
+|---|---|---|
+| Ski areas | `https://tiles.openskimap.org/geojson/ski_areas.geojson` | 21 MB |
+| Runs | `https://tiles.openskimap.org/geojson/runs.geojson` | 872 MB |
+| Lifts | `https://tiles.openskimap.org/geojson/lifts.geojson` | 128 MB |
+| Build info | `https://tiles.openskimap.org/metadata.json` | tiny |
+
+**Rules from the publisher**
+- Automated downloads at most once per day. Check `metadata.json` first. Weekly is plenty here.
+- **Do not use their hosted vector tiles.** Host your own output.
+- The schema can change. Validate with Zod and fail loudly. TypeScript types: npm `openskidata-format` (16.1.0 matches the current data).
+- Free to use, including commercially. ODbL applies: if you redistribute a modified database, share it under ODbL. Attribution in section 10.
+
+**What is in it [tested]**
+- 12,394 ski areas in total; 4,780 are named, operating and downhill.
+- **3,801** remain after requiring at least 1 lift and 50 m of vertical. That is the v1 set.
+- Largest countries in the set: US 445, Japan 444, Austria 287, Switzerland 285, Germany 232, Italy 231, Czechia 231, France 228, Canada 200.
+- Those resorts link to about 101,000 downhill run segments and 24,000 lifts.
+
+**Traps**
+- **The `id` field is a hash that changes between builds.** Do not key on it. Build your own stable key: OSM source id (`way/531009607`), falling back to Skimap id. 476 of the 3,801 have no OSM id.
+- Geometry can be Point, Polygon or MultiPolygon. Compute a center for all three.
+- `runs.geojson` is too big for `JSON.parse`. It holds one feature per line, with key order varying: stream it line by line and parse each line. Commas sit on lines of their own **[built]**.
+- `skiAreas[].properties.id` on runs and lifts is that same per-build hash, so **ski areas, runs and lifts must come from one build** **[built]**. The pipeline refuses to mix them.
+- A run can belong to several resorts (`properties.skiAreas[]`). Copy it to each.
+- Runs are segments. One named trail can be several features; dedupe labels by name.
+- Neighboring or linked areas appear both singly and merged (for example the Alta Badia / Sella Ronda region). Keep an `overrides.json` for renames, merges and exclusions.
+- Elevations are meters. Coordinates carry a third (elevation) value; drop it before shipping.
+
+### 4.2 Snowfall, depth and forecast, worldwide: Open-Meteo
+
+```
+GET https://api.open-meteo.com/v1/forecast
+  ?latitude=40.5884,40.5884
+  &longitude=-111.6386,-111.6386
+  &elevation=2909,3217
+  &hourly=snowfall,snow_depth,temperature_2m,wind_speed_10m,wind_gusts_10m,freezing_level_height,weather_code
+  &past_days=3&forecast_days=8
+  &timezone=UTC
+```
+
+- `forecast_days=8`, because 7 UTC days fall short of 7 local days in the Americas **[built]**.
+- Some regional models lack a variable. In Scandinavia `freezing_level_height` comes back all null with the unit `"undefined"`. Accept that only when every value is null **[built]**.
+- Comma-separated coordinates return an **array** of results; a single coordinate returns an **object**. Handle both.
+- `snowfall` is cm in the preceding hour. **`snow_depth` is meters.** Convert to cm at the boundary.
+- `elevation` adjusts the reading to a height. It also **picks a different grid cell** whose terrain is closer to that height, so it changes snowfall and depth too. Alta at 2,909 m and 3,217 m came back from two cells about 4 km apart, with 13.4 and 14.2 cm in 72 h **[built]**.
+- Last 72 h = sum of the 72 hourly `snowfall` values ending at the last completed hour. Do not use daily sums; they follow calendar days. Same method for 24 and 48.
+- If any hour in the window is null, record how many. Return null if more than 10% are missing.
+
+**Limits (free tier): non-commercial only; 600 calls/min, 5,000/hour, 10,000/day, 300,000/month.** More than 10 variables or more than 2 weeks counts as extra calls; the request above stays under both. The pricing page does not say how multi-location requests count, so **budget each location as one call**.
+
+**Refresh plan that fits**
+
+| Tier | Resorts | Elevations | Runs/day | Calls/day |
+|---|---|---|---|---|
+| 1 (10+ lifts) | 622 | mid + summit | 2 | 2,488 |
+| 2 (3 to 9 lifts) | 1,891 | mid | 2 | 3,782 |
+| 3 (1 to 2 lifts) | 1,288 | mid | 1 | 1,288 |
+| **Total** | **3,801** | | | **7,558** |
+
+About 227,000 a month. Send 50 locations per request and cap at 400 locations a minute.
+
+> **Hosting trap [tested].** The free limit appears to be counted by IP address. My first ever request, from a shared cloud server, was refused with "Daily API request limit exceeded". GitHub Actions, Vercel and Cloudflare Workers also share IPs, so expect the same. Run the weather job from a machine with its own IP (your laptop for development, a small VPS in production) or use a paid plan.
+>
+> **[built]** From a home connection the request works. The real response is saved in `pipeline/fixtures/openmeteo-alta-multi.json`.
+
+**If this ever earns money** (ads, subscriptions, affiliate links), a paid Open-Meteo plan is required. Keep the host and key in environment variables so it is a config change.
+
+### 4.3 Real sensors, western US: SNOTEL via the NRCS AWDB API
+
+US government data, no key needed **[tested]**.
+
+```
+# all active stations with snow depth (919)
+GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations
+    ?stationTriplets=*:*:SNTL&elements=SNWD&activeOnly=true
+
+# readings; duration can be HOURLY or DAILY
+GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data
+    ?stationTriplets=1308:UT:SNTL,766:UT:SNTL
+    &elements=SNWD,WTEQ&duration=DAILY
+    &beginDate=2026-12-18&endDate=2026-12-22
+```
+
+- `SNWD` = snow depth, `WTEQ` = snow water equivalent, both in **inches**. Station `elevation` is in **feet**. Convert both.
+- Response shape: `[{ stationTriplet, data: [{ stationElement, values: [{ date, value }] }] }]`.
+- Timestamps use each station's `dataTimeZone` offset, not UTC.
+- Hourly values are not quality controlled and jitter (a live sample read 42, 41, 42, 42, 42). Use the median of the last 3 hours, and reject jumps over 60 cm in an hour.
+- Batch about 50 stations per request, refresh every 3 hours.
+- **A DAILY value for date D is the reading at the end of D**, and today has none **[built]**. During a storm it can be 24 h behind: Atwater read 42 in daily while the live sensor read 50. Use HOURLY for everything shown.
+- **Raw hourly `WTEQ` has false jumps at midnight** (8.8, then 9.8, then 8.8), because that one reading is quality controlled **[built]**. The 3-hour median removes them.
+
+**Matching stations to resorts:** nearest station within 10 km whose elevation is between the resort's low point minus 150 m and summit plus 150 m. That covers **110 of 183** western US resorts [tested]. Save the match in a reviewable file and allow overrides: a close station can still be on the wrong side of a ridge.
+
+**New snow from a station:** sum only the positive day-to-day increases in depth over the window. Step back 24 h at a time from the latest hourly reading, so the windows match "last 24/48/72 h". Label it "Station estimate"; settling makes it run low. When `WTEQ` rises but depth does not, trust that snow fell and add a note.
+
+**Example [tested]:** Snowbird station 766 read 35, 33, 28, 32 in for Dec 18 to 21. Net change is −3 in, although at least 4 in fell. This is why the rule in section 3 exists. Use it as a unit test.
+
+### 4.4 Snow on the ground, seen from space: NASA GIBS
+
+Optional overlay for low zoom. No key **[tested]**.
+
+```
+https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_NDSI_Snow_Cover/default/{YYYY-MM-DD}/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png
+```
+
+- Tile order is `z/y/x`. Maximum zoom 8. Use yesterday's date (UTC); today is incomplete.
+- Clouds and polar night leave gaps. Caption it "Satellite snow cover, gaps are cloud".
+- `MODIS_Terra_NDSI_Snow_Cover` and `VIIRS_SNPP_NDSI_Snow_Cover` returned 404 for current dates. Use the NOAA-20 or NOAA-21 layer.
+
+### 4.5 Resort-reported base depth, lifts and trails open: license needed
+
+The real "base depth" and "lifts open" figures come from these. **Build the adapter and leave it switched off.**
+
+| Provider | Provides | Access |
+|---|---|---|
+| OnTheSnow / Mountain News partner API | Base/mid/summit depth, 7 days of snowfall (cm), lifts, runs, status, webcams. 50 resorts per call, 5,000 requests/day by default | Contact sales |
+| OpenSnow API | Base depth, 24 h snow, lifts and runs open, forecasts | Commercial partners only, custom quote, "Powered by OpenSnow" required |
+
+Docs: https://partner.docs.onthesnow.com and https://opensnow.com/api/
+
+`liftie` (open source, about 200 resorts) reads lift status by scraping resort sites, and its public site blocked an automated request. Do not depend on it.
+
+```ts
+interface ReportedProvider {
+  name: string;
+  fetchReports(resortIds: string[]): Promise<Map<string, ReportedSnow>>;
+}
+```
+Ship `NullReportedProvider`. A real one should slot in with no UI changes.
+
+### 4.6 Map layers
+
+| Layer | Source | Notes |
+|---|---|---|
+| Terrain and hillshade | `https://tiles.mapterhorn.com/tilejson.json` | Free, no key. Terrarium encoding, 512 px. The TileJSON has no `maxzoom`, so set it: 12 worldwide. z13 and z14 also exist at Vail [tested] |
+| Water, borders, place names | `https://tiles.openfreemap.org/planet` | Free, no key, OpenStreetMap data |
+| Satellite (optional toggle) | `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg` | 2016 mosaic, CC BY 4.0, commercial use allowed. Later years (`s2cloudless-2024_3857`) are non-commercial only |
+
+These are volunteer or shared services. Fine for launch; plan to self-host (PMTiles on object storage) if traffic grows.
+
+---
+
+## 5. Architecture
+
+### 5.1 Shape
+```
+ scheduled scripts (Node)                static files              browser
+ ┌───────────────────────┐
+ │ weekly:  resorts      │──► resorts.json, geo/{slug}.json ─┐
+ │ 2x/day:  weather      │──► snow.json, detail/{slug}.json ─┼─► Vite + React + MapLibre
+ │ every 3h: stations    │──► merged into the same files ────┘
+ └───────────────────────┘
+```
+No database server and no backend API in v1. Scripts keep state in one local SQLite file and publish JSON. It is cheap, fast and hard to break.
+
+### 5.2 Stack
+- **Vite, React 19, TypeScript (strict)**, single-page app.
+- **MapLibre GL JS 6.x** used directly through one small wrapper. Skip `react-map-gl`; it adds risk against v6 for little gain.
+- **MiniSearch** for search, **Zustand** for UI state, **Zod** at every data boundary, **Vitest** and **Playwright** for tests.
+- Plain CSS with custom properties. No component library; it would fight the design.
+- Hosting: any static host plus object storage (Cloudflare Pages and R2 suit it). Weather job runs where it has its own IP (4.2).
+
+**MapLibre v6 differs from most examples online:**
+- ESM only, no default export: `import { Map, setWorkerUrl } from 'maplibre-gl'`.
+- WebGL2 is required.
+- Vite needs the worker set once:
+```ts
+import { Map, setWorkerUrl } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+setWorkerUrl(workerUrl);
+```
+
+### 5.3 Published files
+
+**`resorts.json`**: everything the globe and search need. Trimmed to name, position, elevations, lift count and region it is about 345 KB, 125 KB gzipped [tested].
+```ts
+interface ResortIndex {
+  key: string;            // "way/531009607", stable
+  slug: string;           // "vail-us-co"
+  name: string;
+  center: [lng: number, lat: number];
+  country: string;        // "US"
+  region: string | null;  // "Colorado"
+  minM: number; maxM: number;
+  lifts: number;
+  tier: 1 | 2 | 3;        // 10+ lifts | 3 to 9 | 1 to 2
+}
+```
+
+**`snow.json`**: small, refreshed often, keyed by resort. Includes `generatedAt`.
+```ts
+interface SnowSummary {
+  key: string;
+  new24: Reading; new48: Reading; new72: Reading;
+  next72: Reading;
+  depth: Reading;
+}
+```
+
+**`detail/{slug}.json`**: loaded on open. The same summary as the globe, forecast for 7 local calendar days, mid conditions, summit conditions (tier 1 only), time zone and station details. Resort facts (run length by difficulty, website) are in `geo/{slug}.json`, which changes weekly. The hourly past is not shipped, because the strip uses the same 24/48/72 h layers as the stake **[built]**.
+
+**`geo/{slug}.json`**: runs and lifts for one resort with only name, ref, difficulty and lift type. Vail, one of the largest, is 236 KB raw and 60 KB gzipped [tested], so no tile server is needed. After simplifying lines to 2 m it is 108 KB raw and 23 KB gzipped; all 3,801 files total 39 MB and the largest (Dolomiti Superski) is 774 KB raw **[built]**.
+
+**Slugs** are `name-country-region`, ASCII-folded. Resolve collisions with the locality name. **Once published, never change a slug**: store them in a committed `slugs.json`.
+
+Write files to a temporary name and then swap, so readers never see half a file. If a run fails or covers under 90% of resorts, keep the previous file.
+
+### 5.4 Repo layout
+```
+/app/src
+  map/        createMap.ts, layers/, camera.ts, style.ts
+  features/   globe/ search/ resort/ leaderboard/
+  components/ SnowStake.tsx  SnowStrip.tsx  SourceLabel.tsx
+  lib/        units.ts  format.ts
+/packages/shared   Zod schemas, types, unit conversion
+/pipeline
+  sources/    openskidata.ts openmeteo.ts snotel.ts reported.ts
+  steps/      buildResorts.ts matchStations.ts buildSnow.ts publish.ts
+  data/       overrides.json slugs.json station-overrides.json
+  fixtures/   real saved API responses
+SPEC.md  CLAUDE.md
+```
+
+### 5.5 Pipeline behavior
+- Retry on 429 and 5xx with backoff, 4 attempts. Treat a daily-limit error as final: stop and keep old data.
+- Log every run: resorts attempted, succeeded, failed, calls used, duration.
+- `--limit 20 --region US-UT` flags so development never burns the daily quota.
+- Tests run against `fixtures/`, never the network.
+
+**Schedule [built 2026-12-23]**
+- One command, `npm run update`, works out what is due and does only that. Windows Task Scheduler runs it hourly at :07 on the owner's PC (`npm run schedule`, `npm run unschedule`). A laptop sleeps, so nothing depends on a fixed time: whatever was missed is caught up at the next check. The task never wakes the PC.
+- Due after: tiers 1 and 2, 11.5 h; tier 3, 23.5 h; stations, 2.5 h; resorts, runs and lifts, 7 days (about 300 MB, skipped on metered connections).
+- `pipeline/state/state.sqlite` holds the latest readings, a lock, and every Open-Meteo call including retries. Our ceilings are 4,500 an hour, 9,000 a day and 280,000 a month over rolling windows. At a ceiling the run stops and the next check continues with the most overdue resorts.
+- `generatedAt` in `snow.json` is the age that 90% of tier 1 and 2 weather beats, not the publish time. Otherwise a station update would hide failed weather.
+- Sensor readings over 6 h old are dropped and the field falls back to Modeled, or to no depth.
+- `npm run status` shows age, calls used and recent problems. Task Scheduler itself always reports success, because the hidden window swallows the exit code.
+- Modeled and Station depth are compared daily in `pipeline/out/depth-comparison.jsonl`.
+
+---
+
+## 6. Map implementation
+
+### 6.1 Projection
+Set `projection: { type: 'globe' }` in the style. MapLibre moves to a flat projection by itself as you zoom in. Do not build a separate Three.js globe: swapping engines mid-flight would ruin the best moment in the app.
+
+### 6.2 Layer order (bottom to top)
+1. Background
+2. `color-relief` from the terrain source (elevation tint, section 7.2)
+3. Hillshade
+4. Water, then faint borders
+5. Snow cover overlay (optional, fades out by zoom 8)
+6. Runs: polygons at low opacity, then lines
+7. Lifts
+8. Resort dots
+9. Labels
+
+Use separate source entries for terrain and hillshade, as MapLibre recommends for quality.
+
+### 6.3 Dots
+- One GeoJSON source, one `circle` layer. Put snow values in feature state or merge them into the data once loaded; recolor with a paint expression when the window changes.
+- Draw larger totals on top (`circle-sort-key`).
+- Never use DOM markers for these. 3,801 of them will stutter.
+
+### 6.4 Flight and terrain
+- Enable terrain only in resort view, and only after the camera passes about zoom 10.5, or just before landing for areas so large they land further out. Zoom 9 is the fastest part of the flight, and starting terrain there caused stalls of up to 0.3 s **[built]**. Exaggeration 1.2: enough drama without lying about the slope.
+- Preload the resort's `geo` and `detail` files on hover or when a search row is highlighted, so data is there on landing.
+- Landing bearing: average the direction from the top to the bottom of the downhill runs, then look back up the hill at it.
+- Landing zoom: fit the resort bounds inside the area the panel does not cover.
+- Escape, the back button and the logo all return to the globe at the previous camera position.
+- `prefers-reduced-motion`: jump instead of flying, no rotation, no falling snow.
+
+### 6.5 Run colors
+Use the data's own `runConvention` per resort; Europe, North America and Japan differ. `getRunColorName` in `openskidata-format` handles the mapping. Show a small legend. North American runs also get a shape (circle, square, diamond), so color is never the only signal.
+
+---
+
+## 7. Visual design
+
+### 7.1 Direction: a painted trail map inside a snow globe
+Hand-painted resort trail maps are bright: white slopes, blue shadows, dark spruce, a big winter sky. That is the look. The screen should feel like a cold clear morning, and the globe like an object you could pick up.
+
+**Avoid:** dark space background with stars, neon glow, glass-blur cards, purple gradients, rows of identical stat cards, emoji, pill badges on everything. This should look nothing like a crypto dashboard.
+
+### 7.2 Color
+
+| Token | Hex | Use |
+|---|---|---|
+| `--sky` | `#C6D8E3` | Page background behind the globe |
+| `--snow` | `#F6F9FA` | Panel surface, high terrain |
+| `--shade` | `#A9BFCE` | Hillshade shadows, dividers |
+| `--spruce` | `#24403A` | Low terrain accents, secondary text |
+| `--ink` | `#12222B` | Main text |
+| `--patrol` | `#C8321F` | **Selection and "now" only** |
+
+Elevation tint: muted spruce-gray low, through pale stone, to near-white high. Keep it low contrast; the dots are the data.
+
+**Snow scale.** Pale land means more snow = deeper blue. Steps, not a gradient, so people can read a value off the legend:
+
+| Last 72 h | Color |
+|---|---|
+| No data | hollow ring, `#6F8592` |
+| 0 | `#8FA1AC` |
+| Under 2 in (5 cm) | `#8DB9D6` |
+| 2 to 6 in (5 to 15 cm) | `#4F93C4` |
+| 6 to 12 in (15 to 30 cm) | `#1F66A8` |
+| 12 to 24 in (30 to 60 cm) | `#143F86` |
+| Over 24 in (60 cm) | `#0B1F57` |
+
+Give every dot a 1 px `--snow` outline. Always show the legend. Check the steps with a color-blindness simulator.
+
+### 7.3 Type
+- **National Park** (`@fontsource-variable/national-park`) for resort names, headings and the big numbers. It is modeled on routed wooden park signs, which is exactly the right accent.
+- **Atkinson Hyperlegible Next** (`@fontsource-variable/atkinson-hyperlegible-next`) for everything else. Readable at small sizes and in sun glare.
+- Both have variable weights and tabular figures [tested]. Set `font-variant-numeric: tabular-nums` on all data.
+- Scale: 13 / 15 / 18 / 24 / 36 / 64 px. The 64 is for one number per screen.
+- Sentence case everywhere. No all-caps labels.
+
+### 7.4 Signature element: the snow stake
+
+**Status: the first version works but looks funky. Redesign it (decided 2026-12-23, not started).** The idea stays, and so do the numbers and wording. Only the drawing changes.
+
+**What is wrong with the first version** (`app/src/components/SnowStake.tsx`)
+- The pole is a thin outline with no color, thickness or shadow. It reads as a chart axis.
+- The numbers sit outside the pole. On real stakes they are painted on it.
+- The snow is flat rectangles with straight sides, floating beside the pole and not packed around it.
+- There is no ground, table or background, so nothing says "outdoors" or gives a sense of size.
+- "Old snow, depth unknown" on a dashed line is honest but looks like a drawing error.
+
+**Real stakes to model it on** (looked at 2026-12-23)
+
+| Real stake | What it looks like | What to take from it |
+|---|---|---|
+| Steamboat, "Champagne Powder Cam" | Two stakes on round white tables under a dark timber sign. Blue and white blocks alternate every 2 in, each with its number inside. One stake is "since 4:00 PM", the other "recent storm total" | Alternating painted blocks, numbers on the stake, the table, the sign |
+| Keystone | Flat pale stake with a black number and tick at every inch, on a square white table. A red sign and a round dial thermometer stand behind. Lit at night against dark trees | Fine inch ticks, thick table edge, strong contrast with a dark background |
+| Mt. Mansfield, Vermont | Tall, narrow red board with black numbers in feet, standing in the ground among snow-loaded firs. Stowe describes it as a 12 ft two-by-four at 3,900 ft, in use since 1954 | The look for total depth: tall, planted in the ground, trees for scale |
+| Perisher, Australia | Clear blue-lit stake marked in cm up to about 60 | How a metric stake is marked |
+
+Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+snow+stake+cam+powder), [Keystone](https://www.bing.com/images/search?q=keystone+snow+stake+cam+fresh+snow+night), [Mt. Mansfield](https://www.bing.com/images/search?q=mount+mansfield+snow+stake). Background: [UVM on the Mansfield stake](https://www.uvm.edu/water/mount-mansfield-snow-stakes), [Palisades Tahoe](https://blog.palisadestahoe.com/operations/how-we-report-snow/) (clears its stake at 5 am and 5 pm). Draw our own. Do not copy photos, logos or resort branding.
+
+**The main idea: two stakes, because the real world has two**
+1. **Ground stake, when a sensor or report gives real depth.** Modeled on Mansfield. A tall painted board planted in the snowpack, firs behind it, deep snow around it, the last three days as layers near the top.
+2. **Storm table, when only new snow is known.** Modeled on Steamboat and Keystone. A short stake on a white table that gets wiped clean, with only the last 72 hours on it. A wiped table measures only new snow, so there is no old snow to explain and the dashed "depth unknown" line goes away. The note "No sensor near this resort, so there is no reliable snow depth" stays below. Outside the western US, nearly every resort gets this one.
+
+**Drawing it**
+- **Stake:** about 34 px wide with a lit face, a darker side edge and a soft shadow on the snow. Blocks alternate between two colors at each major mark, with the number painted inside and small ticks between. Use `--spruce` and `--snow`. Real ones are often red, but `--patrol` red is reserved for selection and "now".
+- **Snow:** one mound that wraps the front of the stake and covers its base, with a rounded, slightly uneven top. White with cool blue shadows, not solid blue blocks. A small lip or dip where it meets the wood.
+- **Layers:** a cutaway on one side of the mound, like the wall of a snow pit, with fine lines between the days. Newest is brightest. Side labels stay as they are.
+- **Table:** white top with a visible front edge and legs, snow rounding over the rim.
+- **Background:** two or three simple fir shapes in muted `--shade` with snow on the branches, so the stake stands out. No photo.
+- **Certainty must still show.** Station or Reported: crisp snow edge. Modeled: softer edge with the dashed line kept as a thin overlay, plus the label.
+- **The top of the snow must line up exactly with the scale.** Unevenness goes to the sides, never where the number is read. A drift or a dip must not suggest a different depth.
+- **No snow:** the bare table or bare ground shows, with "0 in". **No reading:** no stake at all, only the text.
+
+**Unchanged rules**
+- The scale fits the depth, in the user's unit. Metric gets its own round marks, not converted inches.
+- New snow and depth from different sources are never stacked together. Show the depth on the ground stake and the new snow as text with its own source.
+- On load the snow settles once in about 600 ms, and not at all with reduced motion.
+- SVG with a full text alternative: "Snow depth 50 in, station. 16 in of new snow in the last 72 hours, station."
+
+*Done when:* Alta (ground stake, 50 in), St. Anton (storm table, 3 in), a resort with 0 in, one with 100 in or more, and one with no reading all look right in inches and cm, at desktop and phone width, and the owner likes it next to the photos.
+
+### 7.5 The snow globe idea, used lightly
+- A thin glass rim highlight around the globe at low zoom, plus a soft shadow beneath. No wooden base, no cartoon.
+- **Shake it:** a button (and optionally phone shake, which needs iOS permission) sends a flurry around the globe, then lands on a random resort with 6+ inches in the last 72 hours. If none qualify, use the current top 20.
+- In resort view, light snow falls only if the current weather code says it is snowing there. Canvas overlay, at most 150 flakes, paused when the tab is hidden.
+
+### 7.6 Copy
+- Plain and specific: "14 in since Saturday", not "Epic powder alert!"
+- Say what is unknown: "No sensor near this resort. This is a model estimate."
+- Units follow locale (US gets inches, feet, °F) with a manual override that persists.
+
+### 7.7 Layout
+- Desktop: globe fills the window. Search top left, window control and legend bottom left, "most new snow" list on the right, replaced by the resort panel when one is open.
+- Mobile: search on top, globe full bleed, list or resort in the bottom sheet. The sheet must not steal map gestures.
+
+---
+
+## 8. Performance and accessibility
+
+- Globe interactive within 2.5 s on a mid-range phone on 4G. JavaScript excluding MapLibre under 150 KB gzipped.
+- 50+ fps while rotating on a 2022 mid-range phone. If the frame rate drops, turn off flakes first, then lower terrain exaggeration.
+- Load `geo` and `detail` only on demand.
+- Everything on the map is also reachable through search and the list, by keyboard, with visible focus.
+- WCAG AA text contrast. Panel opening moves focus; closing returns it.
+
+---
+
+## 9. Tests that matter
+
+- **Units:** meters to cm for `snow_depth`, inches to cm and feet to meters for SNOTEL, both display systems.
+- **72 h window:** exact hour boundaries, time zones, a daylight saving change, missing hours.
+- **Settling:** depths 35, 33, 28, 32 in must give 4 in new, not −3.
+- **Null vs zero:** null never renders as "0 in".
+- **Source priority:** Reported beats Station beats Modeled, per field.
+- **Stable keys:** rebuild with changed `id` hashes; slugs and favorites still resolve.
+- **Station matching:** Alta matches a station within range; a resort with none returns null.
+- **End to end:** search "alta", press Enter, panel shows a depth with a source label, back returns to the globe.
+
+**Sanity check:** once a week, compare Modeled with Station depth at the matched resorts and log the error. If modeled depth is typically off by more than 50%, hide it and show only snowfall.
+
+**First result, 2026-12-22 [built]:** at 104 resorts with a matched station reading 10 cm or more, modeled depth was off by a median of 55%, and usually too low (median error −50%). 58 of the 104 were off by more than half. That is over the limit on day one. It is a single snapshot, comparing a mid-mountain model point with a sensor at another height, so confirm it over several weeks. Until then, plan M3 as if modeled depth will be hidden.
+
+---
+
+## 10. Attribution and legal
+
+Show in the map corner and on an `/about` page:
+- © OpenStreetMap contributors (ODbL), Skimap.org, Who's On First
+- © Mapterhorn (link https://mapterhorn.com/attribution)
+- "Weather data by Open-Meteo.com" with a link, **next to the weather data itself**
+- USDA NRCS SNOTEL; NASA GIBS when the overlay is on
+- OpenFreeMap; EOX's required line when satellite is on
+
+Also add: "Informational only. Not for avalanche or safety decisions." Do not use resort logos or their trail map artwork.
+
+---
+
+## 11. Milestones
+
+**M0. Prove the data (start here).** Scripts only, no UI. Download ski areas, filter to the 3,801, build stable keys and slugs. Fetch Open-Meteo and SNOTEL for 20 Utah resorts and save fixtures.
+*Done when:* a terminal table shows resort, 24/48/72 h, depth and source for 20 resorts, and Alta and Snowbird look believable against their own websites.
+
+*Done 2026-12-22.* Only 19 Utah resorts pass the filter in 4.1, so the table has 19 rows. Compared by eye with the resorts' own pages that evening:
+
+| | 24 h | 48 h | Depth |
+|---|---|---|---|
+| Alta, its own report (9 pm) | 12 in | storm total 12 in | 65 in base |
+| Alta, Snowglobe (Station) | 8 in | 16 in | 50 in |
+| Alta, Open-Meteo alone | 3 in | 5 in | ~45 in |
+| Snowbird, its own report (4 pm) | 8 in | 15 in | 62 in base |
+| Snowbird, Snowglobe (Station) | 7 in | 13 in | 41 in |
+
+Stations are believable and mostly low, as their label says. **The model caught about a quarter of Alta's 24 h total.** That is one storm at one place, but most of the globe is Modeled, so check new snow as well as depth in the weekly comparison (section 9).
+
+**M1. The globe.** Map shell, painted style, real dots, window control, legend, hover.
+*Done when:* the full `resorts.json` renders smoothly on a phone and recolors instantly.
+
+*Built 2026-12-22.* All 3,801 resorts have snow data; windows recolor in under 100 ms on a laptop. **Still to confirm on a real phone:** smoothness and tapping dots.
+
+**M2. Search and flight.** Search, routes, camera, terrain, runs and lifts.
+*Done when:* "alta" to a landed 3D view takes under 5 s, and the back button works.
+
+*Built 2026-12-23.* First keystroke to landed took 3.9 s on a laptop, with terrain tiles complete 40 ms after landing. Back, Escape and the logo restore the previous globe view. The flight averages 30 to 40 fps on integrated graphics with a few stalls of 0.1 to 0.3 s; the globe itself spins at 60. **Not yet tried on a real phone.** The resort panel is a simple version that M3 replaces.
+
+**M3. Snow panel.** Stake, strip, conditions, source labels, every state in 2.4.
+*Done when:* a western US resort, an Alpine resort and a Japanese resort all read correctly and honestly.
+
+*Built 2026-12-23.* The favorite button waits for favorites in M5. Modeled new snow, compared by eye with the resorts' own live pages:
+
+| | Resort | Snowglobe (Modeled) |
+|---|---|---|
+| Mammoth, 3 days | 12 in at Main Lodge | 11 in |
+| Niseko, 24 h | 0 at all four summits | 0 |
+| St. Anton, last snowfall (Tuesday) | 25 cm | 7 cm over 72 h |
+
+Good at two, badly low at the third. The panel says a model estimate can miss a lot. No closed-season message is shown, because no source reports it.
+
+**M4. Full pipeline.** All tiers on a schedule, safe publishing, run logs, stale-data banner.
+*Done when:* it runs unattended for 3 days inside the call budget.
+
+*Built 2026-12-23, three-day check still to pass.* It runs on the owner's PC for now. A simulated three days at full size stayed inside every limit.
+
+**M5. Finish.** "Most new snow" list, favorites, shake, falling snow, accessibility pass, about page. The installable app (PWA) was dropped on 2026-12-23.
+
+**Later:** licensed resort reports, season-to-date and "compared with normal" from SNOTEL history, side-by-side compare, powder alerts, pass filters (Epic, Ikon), webcams.
+
+---
+
+## 12. Decisions still open
+
+1. **Will it ever make money?** If yes, budget for paid Open-Meteo and use only the 2016 satellite layer.
+2. **Is modeled depth good enough to show outside the western US?** Hidden for now (2026-12-23). Revisit with the M4 comparison.
+3. **Is resort-reported data worth paying for?** Ask OnTheSnow and OpenSnow for quotes once M3 is demoable.
+
+---
+
+## Pick-up prompt for Claude Code
+
+> Read "Start here" and section 7.4 of this file. Run `npm run status` and tell me how the overnight updates went. Then redesign the snow stake as 7.4 describes, storm table first, and show me Alta and St. Anton before going further.

@@ -1,0 +1,31 @@
+{
+  "name": "snowglobe",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "pipeline",
+    "app"
+  ],
+  "scripts": {
+    "resorts": "node pipeline/cli.ts resorts",
+    "geo": "node pipeline/cli.ts geo",
+    "snow": "node pipeline/cli.ts snow",
+    "update": "node pipeline/cli.ts update",
+    "status": "node pipeline/cli.ts status",
+    "schedule": "node pipeline/cli.ts schedule",
+    "unschedule": "node pipeline/cli.ts unschedule",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "sample": "node app/load-sample.mjs",
+    "dev": "npm run dev -w app",
+    "build": "npm run build -w app"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

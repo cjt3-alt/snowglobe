@@ -1,0 +1,64 @@
+import { formatSnowfall } from '@snowglobe/shared';
+import { useCallback, useEffect, useState } from 'react';
+import { SourceLabel } from './components/SourceLabel.tsx';
+import { Globe } from './features/globe/Globe.tsx';
+import { ResortPanel } from './features/resort/ResortPanel.tsx';
+import { Search } from './features/search/Search.tsx';
+import { openGlobe, startRouter } from './router.ts';
+import { Legend } from './features/globe/Legend.tsx';
+import { loadResorts, loadSnow, STALE_MS } from './lib/data.ts';
+import { place } from './lib/format.ts';
+import { useStore } from './store.ts';
+
+const hasWebGL2 = () => !!document.createElement('canvas').getContext('webgl2');
+
+export function App() {
+  const [mapOk, setMapOk] = useState(hasWebGL2);
+  const { snow, snowError, resortError, resorts, slug } = useStore();
+  const resort = resorts?.find((r) => r.slug === slug) ?? null, unknown = !!slug && !!resorts && !resort;
+  useEffect(startRouter, []);
+  useEffect(() => { document.title = resort ? `${resort.name} | Snowglobe` : 'Snowglobe'; }, [resort]);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') openGlobe(); };
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, []);
+  useEffect(() => {
+    loadResorts().then((resorts) => useStore.setState({ resorts }), (e) => { console.error(e); useStore.setState({ resortError: true }); });
+    const load = () => loadSnow().then((s) => useStore.setState({ snow: s }), (e) => { console.error(e); if (!useStore.getState().snow) useStore.setState({ snowError: true }); });
+    void load();
+    // A page left open picks up new readings, and shows the banner if none arrive.
+    const t = setInterval(load, 30 * 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const unavailable = useCallback(() => setMapOk(false), []);
+  const stale = snow && Date.now() - Date.parse(snow.generatedAt) > STALE_MS;
+  return (
+    <main className={`${mapOk ? '' : 'flat'} ${resort ? 'has-panel' : ''}`}>
+      {mapOk ? <Globe onUnavailable={unavailable} /> : <PlainList />}
+      <header>
+        <h1><a href="/" onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openGlobe(); }}>Snowglobe</a></h1>
+        <Search />
+      </header>
+      {(resortError || snowError || stale || unknown) && (
+        <p className="banner" role="alert">
+          {unknown ? 'There is no resort at this address. Search for it instead.' : resortError ? 'The resort list did not load. Reload to try again.' : snowError ? 'Snow data did not load. Resorts are shown without readings.' : `Snow data last updated ${new Date(snow!.generatedAt).toLocaleString()}`}
+        </p>
+      )}
+      {resort ? <ResortPanel resort={resort} /> : <Legend />}
+    </main>
+  );
+}
+
+/** Shown when WebGL2 is missing. */
+function PlainList() {
+  const { resorts, snow, window: win, units } = useStore();
+  const rows = (resorts ?? []).flatMap((r) => { const x = snow?.byKey.get(r.key)?.[win]; return x && x.value !== null ? [{ r, x, v: x.value }] : []; })
+    .sort((a, b) => b.v - a.v).slice(0, 50);
+  return (
+    <div className="plain">
+      <p>This browser cannot draw the globe, so here are the 50 resorts with the most snow.</p>
+      <ol>{rows.map(({ r, x }) => <li key={r.key}><strong>{r.name}</strong>, {place(r)}: {formatSnowfall(x.value, units)} <SourceLabel reading={x} /></li>)}</ol>
+    </div>
+  );
+}

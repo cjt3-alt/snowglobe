@@ -1,0 +1,33 @@
+import { hideModeledDepth, ResortDetail, ResortGeo, ResortsFile, SnowFile, type ResortIndex, type SnowSummary } from '@snowglobe/shared';
+
+const get = async (path: string) => {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  return res.json();
+};
+export const loadResorts = async (): Promise<ResortIndex[]> => ResortsFile.parse(await get('/data/resorts.json'));
+export const loadSnow = async () => {
+  const f = SnowFile.parse(await get('/data/snow.json'));
+  for (const c of caches) c.clear();
+  return { generatedAt: f.generatedAt, byKey: new Map<string, SnowSummary>(f.resorts.map((r) => [r.key, hideModeledDepth(r)])) };
+};
+const caches: Map<string, unknown>[] = [];
+/** Cached, so warming a file on hover and using it on landing cost one request. A failure is not cached. */
+function perResort<T>(folder: string, parse: (json: unknown) => T): (slug: string) => Promise<T | null> {
+  const cache = new Map<string, Promise<T | null>>();
+  caches.push(cache);
+  return (slug) => {
+    let p = cache.get(slug);
+    if (!p) {
+      p = get(`/data/${folder}/${slug}.json`).then(parse).catch((e) => { console.error(e); cache.delete(slug); return null; });
+      cache.set(slug, p);
+    }
+    return p;
+  };
+}
+export const loadGeo = perResort('geo', (j) => ResortGeo.parse(j));
+export const loadDetail = perResort('detail', (j) => { const d = ResortDetail.parse(j); return { ...d, summary: hideModeledDepth(d.summary) }; });
+/** Fetch both files early, on hover or when a search row is highlighted. */
+export const warm = (slug: string) => { void loadGeo(slug); void loadDetail(slug); };
+/** Weather refreshes every 12 h, so one missed check past that is late. */
+export const STALE_MS = 13 * 3_600_000;
