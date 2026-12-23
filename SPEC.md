@@ -17,14 +17,14 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass. Installable app dropped |
+| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
 2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-5. **M5, on the branch:** ~~favorites~~, ~~"Most new snow" list~~, ~~shake~~, ~~falling snow~~, ~~about page~~, ~~accessibility and speed pass~~ (done), then end-to-end test, and a simple comparison of two resorts.
+5. **M5, on the branch:** ~~favorites~~, ~~"Most new snow" list~~, ~~shake~~, ~~falling snow~~, ~~about page~~, ~~accessibility and speed pass~~, ~~end-to-end test~~ (done), then a simple comparison of two resorts.
 6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
 7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
@@ -51,6 +51,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 | `npm run schedule` / `npm run unschedule` | Turns the hourly updates on or off |
 | `npm run sample` | In a fresh clone without data: loads 8 sample resorts, frozen on 2026-12-23. Never overwrites real data |
 | `npm test` and `npm run typecheck` | Checks the code |
+| `npm run e2e` | Clicks through the built app in a browser, on the sample resorts. On Windows it uses the installed Edge (not tried yet) |
 
 **Working in the cloud:** the code is in a private GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `snow`, `geo` or `schedule` there: the weather service refuses shared cloud addresses, and the owner's laptop does that job.
 
@@ -69,6 +70,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, falling snow.** Light snow drifts over the mountain when the latest weather there says it is snowing, and the panel says "Snowing at the summit" (or mid-mountain) so the reason is visible. Checked with St. Anton (snowing) and Niseko (cloudy, no flakes).
 - **Dec 23, about page.** At `/about`, linked from the legend and from the sources in every resort panel. Explains Reported, Station and Modeled in plain words, why most resorts show no depth, how fresh the numbers are, credits, the safety line and what is stored in the browser.
 - **Dec 23, accessibility and speed.** Results and what is left are at the end of section 8. Fixed: closing a resort returns the focus to the row you came from, a phone keyboard no longer pops up on Back, the legend no longer covers the search box on a sideways phone, the title fits 320 px screens, green run names are darker, and a resort's own dot no longer covers its runs. Loading is about a quarter faster.
+- **Dec 23, end-to-end test.** `npm run e2e` opens the built app in a real browser at desktop and phone size, searches "alta", presses Enter, checks the depth and its source, and goes back. It also checks favorites, the blank-sheet fault, and that no weather service is called. All 6 pass in the cloud.
 
 ---
 
@@ -586,7 +588,7 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 - **Source priority:** Reported beats Station beats Modeled, per field.
 - **Stable keys:** rebuild with changed `id` hashes; slugs and favorites still resolve.
 - **Station matching:** Alta matches a station within range; a resort with none returns null.
-- **End to end:** search "alta", press Enter, panel shows a depth with a source label, back returns to the globe.
+- **End to end:** search "alta", press Enter, panel shows a depth with a source label, back returns to the globe. **[built]** `app/e2e/alta.e2e.ts`, on the frozen samples, so today's weather cannot break it.
 
 **Sanity check:** once a week, compare Modeled with Station depth at the matched resorts and log the error. If modeled depth is typically off by more than 50%, hide it and show only snowfall.
 

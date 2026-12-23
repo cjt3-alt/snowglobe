@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const outside: string[] = [];
+test.beforeEach(async ({ page, baseURL }) => {
+  outside.length = 0;
+  // Frozen sample data, so the result does not depend on today's weather. Map tiles are left out.
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== baseURL && url.protocol.startsWith('http')) { outside.push(url.hostname); return route.abort(); }
+    if (!url.pathname.startsWith('/data/')) return route.continue();
+    const path = fileURLToPath(new URL(`../sample-data/${url.pathname.slice(6)}`, import.meta.url));
+    return existsSync(path) ? route.fulfill({ path, contentType: 'application/json' }) : route.fulfill({ status: 404 });
+  });
+});
+
+test('search "alta", read its depth and source, go back to the globe', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: /Search resorts/ }).fill('alta');
+  await expect(page.getByRole('option').first()).toContainText('Alta Ski Area');
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/r\/alta-ski-area-us-ut$/);
+  const panel = page.getByRole('complementary', { name: 'Alta Ski Area' });
+  await expect(panel.getByRole('heading', { name: 'Alta Ski Area' })).toBeFocused();
+  const depth = panel.locator('.hero');
+  await expect(depth.locator('strong')).toHaveText('50 in');
+  await expect(depth).toContainText('Snow depth');
+  await expect(depth.locator('.source')).toHaveText(/^Station · SNOTEL 1308 Atwater · .+ ago$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Map controls and legend' })).toBeVisible();
+
+  // The browser never calls a weather service.
+  expect(outside.filter((h) => !/(mapterhorn\.com|openfreemap\.org)$/.test(h))).toEqual([]);
+});
+
+test('a favorite is kept, and comes first in search', async ({ page }) => {
+  await page.goto('/r/niseko-united-jp-01');
+  await page.getByRole('button', { name: 'Favorite' }).click();
+  await page.goto('/');
+  await page.getByRole('combobox', { name: /Search resorts/ }).click();
+  await expect(page.getByRole('option').first()).toContainText('Niseko United');
+});
+
+test('nothing can scroll the page away from under the panel', async ({ page }) => {
+  await page.goto('/r/alta-ski-area-us-ut');
+  await expect(page.locator('.stake')).toBeVisible();
+  // Only once landed: by then the glass rim is thousands of pixels wide, which is what made the page scrollable.
+  await expect.poll(() => page.locator('.globe-rim').evaluate((e) => (e as HTMLElement).offsetWidth), { timeout: 15_000 }).toBeGreaterThan(5000);
+  const slid = await page.evaluate(() => {
+    const boxes = ['html', 'body', 'main', '.globe', '.panel'].map((q) => document.querySelector(q)!), most = boxes.map(() => 0);
+    for (const e of document.querySelectorAll('.stake, .sources, .panel .sr')) for (const block of ['start', 'center', 'end'] as const) {
+      e.scrollIntoView({ block });
+      boxes.forEach((b, i) => { most[i] = Math.max(most[i]!, b.scrollTop); }); // the next one may slide it back
+    }
+    return most;
+  });
+  expect(slid).toEqual([0, 0, 0, 0, 0]);
+});
