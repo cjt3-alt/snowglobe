@@ -75,6 +75,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, compare two resorts.** "Compare" beside the local time in a resort panel, then pick the second one. Same numbers, side by side, each with its source and age.
 - **Dec 23, stake redesign.** Two drawings now: a storm table where only new snow is known, and a tall ground stake where a sensor gives the depth. Numbers are painted on the board, and the snow has a cut side showing the last three days. Checked in inches and cm at desktop and phone width. 71 tests pass.
 - **Dec 23, taller ground stake.** More board above the snow, and a cutaway down to the ground. Also fixed: a depth like "127 cm" broke onto two lines above the stake. The storm table is unchanged. 72 tests pass.
+- **Dec 23, first screen (proposals B1, A2 and B5).** The resort panel opens with a one-sentence answer, new snow leads when there is some, and conditions, mountain facts and sources are folded below. See 2.3. On the branch `claude/gifted-hypatia-1goi3c`, on top of M5, waiting for the owner's look.
 
 ---
 
@@ -132,12 +133,15 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 
 **Snow panel, top to bottom**
 1. Name, region, local time, favorite button **[built]**: beside "Back to the globe", so it stays in reach when the phone sheet is lowered.
-2. **Snow stake** (section 7.4): depth plus 24/48/72 h, each with its source label.
-3. Past 3 days and next 7 days as one continuous bar strip, with "now" marked. Past solid, forecast hatched.
-4. Summit and mid-mountain conditions: temperature, wind, gusts, freezing level against the resort's own elevation range.
-5. Mountain facts: vertical, summit and low elevation, lift count, run kilometers by difficulty.
+2. **The answer, in one sentence**, built only from the numbers: "16 in of new snow in 3 days. No snow until Friday, then about 6 in by Sunday." The line under it says which part is sensor and which is modeled. It says "no snow" and not "dry", because the forecast files hold no rain. A day counts as snowy from 1 cm; below that it is "little or no snow". It stops at the first day with no forecast (`app/src/lib/answer.ts`) **[built]**.
+3. **The big number.** With 1 in (2.54 cm) or more in 72 h, new snow leads and depth is second. Otherwise depth leads. Where there is no depth, new snow always leads. Each has its own source label **[built]**.
+4. **Snow stake** (section 7.4): depth plus 24/48/72 h.
+5. Past 3 days and next 7 days as one continuous bar strip, with "now" marked. Past solid, forecast hatched.
 6. Links: official website. Always include "Check the resort's own report before you travel."
-7. Sources, with the time each was updated.
+7. Folded, each with one line saying what is inside. "Snowing at the summit" stays visible there, because it explains the falling snow:
+   - Summit and mid-mountain conditions: temperature, wind, gusts, freezing level against the resort's own elevation range.
+   - Mountain facts: vertical, summit and low elevation, lift count, run kilometers by difficulty.
+   - Sources, with the time each was updated.
 
 ### 2.4 States to design
 - Loading: globe renders immediately from bundled data; dots fade in when snow data arrives.

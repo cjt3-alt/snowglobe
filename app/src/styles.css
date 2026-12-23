@@ -45,7 +45,7 @@ h1 a { text-decoration: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .panel h2 { font-size: 36px; line-height: 1.08; font-weight: 750; margin-top: 10px; overflow-wrap: anywhere; }
 .panel h2:focus { outline: none; }
-.panel h3 { font: 700 18px/1.2 var(--sign); margin: 24px 0 6px; }
+.panel h3 { font: 700 18px/1.2 var(--sign); margin: 32px 0 8px; }
 .panel p { margin: 4px 0; }
 @media (min-width: 700px) { .has-panel .maplibregl-ctrl-bottom-right { right: 400px; } }
 .back { font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -53,11 +53,27 @@ h1 a { text-decoration: none; }
 .favorite path { fill: none; stroke: var(--spruce); stroke-width: 1.8; stroke-linejoin: round; }
 .favorite[aria-pressed=true] { font-weight: 650; }
 .favorite[aria-pressed=true] path { fill: var(--spruce); }
-.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 16px; }
+.answer { font: 650 18px/1.35 var(--sign); text-wrap: pretty; }
+.panel .answer { margin: 20px 0 6px; }
+.panel .second { margin: 12px 0 0; }
+.second b { font: 700 24px/1 var(--sign); }
+.second .source { display: block; margin-top: 2px; }
+.second .source b { font: inherit; font-weight: 650; }
+.folds { margin-top: 32px; border-bottom: 1px solid var(--shade); }
+.folds details { border-top: 1px solid var(--shade); }
+.folds details[open] { padding-bottom: 20px; }
+.folds summary { position: relative; display: block; padding: 14px 28px 14px 0; cursor: pointer; list-style: none; }
+.folds summary::-webkit-details-marker { display: none; }
+.folds summary::after { content: ''; position: absolute; right: 6px; top: 22px; width: 8px; height: 8px; border: solid var(--spruce); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.folds details[open] summary::after { top: 26px; transform: rotate(225deg); }
+.folds h3 { margin: 0 0 2px; }
+.folds summary span { font-size: 13px; color: var(--spruce); }
+.folds .now { color: var(--ink); }
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 24px; }
 .hero strong { font: 750 64px/1 var(--sign); flex: none; white-space: nowrap; }
 .hero > span { flex: 1 1 100px; display: grid; font-weight: 650; }
 .hero .source { font-weight: 400; }
-.stake { display: block; width: 100%; height: auto; margin: 12px 0 4px; }
+.stake { display: block; width: 100%; height: auto; margin: 20px 0 12px; }
 .stake text { font: 13px var(--text); fill: var(--ink); font-variant-numeric: tabular-nums; }
 .stake .strong { font: 700 15px var(--sign); }
 .stake .faint { fill: var(--spruce); }
