@@ -109,7 +109,7 @@ function table(state: State, resorts: ResortIndex[]) {
 }
 
 function statusStep() {
-  const state = new State(`${at('./state/')}state.sqlite`), now = Date.now(), H = 3_600_000, resorts = loadResorts(), times = state.weatherTimes();
+  const state = new State(`${at('./state/')}state.sqlite`), now = Date.now(), H = 3_600_000, resorts = loadResorts(), times = state.weatherTimes(), h = state.historySpan();
   const ago = (ms: number | null) => (ms ? `${((now - ms) / H).toFixed(1)} h ago` : 'never');
   const runs = existsSync(`${OUT}runs.jsonl`) ? readFileSync(`${OUT}runs.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
   const recent = runs.filter((r) => now - Date.parse(r.at) < 72 * H), blocked = state.get<number>('blockedUntil') ?? 0;
@@ -118,6 +118,7 @@ Snow data      ${ago(dataTime(resorts, times) || null)} (90% of larger resorts a
 Weather due    ${dueWeather(resorts, times, now).length} of ${resorts.length} resorts
 Stations       ${ago(state.get('stationsAt'))}
 Resort list    ${ago(state.get('resortsAt'))}
+History        ${h.first ? `${h.days} days for ${h.resorts.toLocaleString('en-US')} resorts, ${h.first} to ${h.last}` : 'nothing saved yet'}
 Calls used     ${LIMITS.map((l) => `${state.used(l.ms, now).toLocaleString('en-US')} of ${l.max.toLocaleString('en-US')} per ${l.name}`).join(', ')}${blocked > now ? `\nBlocked until  ${new Date(blocked).toLocaleString()} by Open-Meteo` : ''}
 Last 3 days    ${recent.length} runs, ${recent.filter((r) => r.error || (!r.published && !r.deferred)).length} with problems`);
   for (const r of recent.filter((r) => r.error || (!r.published && !r.deferred)).slice(-5)) console.log(`  ${r.at}  ${r.error ?? 'not published, under 90% covered'}`);
