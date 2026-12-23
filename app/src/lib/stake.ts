@@ -1,15 +1,27 @@
 import { cmToIn, type Units } from '@snowglobe/shared';
 
-const TOPS = { imperial: [12, 24, 36, 60, 90, 120, 180, 240, 360], metric: [30, 60, 100, 150, 200, 300, 400, 600, 900] };
-const STEP = { imperial: [2, 4, 6, 12, 15, 20, 30, 40, 60], metric: [5, 10, 20, 25, 50, 50, 100, 100, 150] };
+export type StakeType = 'storm' | 'ground';
+export interface StakeScale { max: number; step: number; marks: number[]; ticks: number[]; toUnit: (cm: number) => number }
 
-/** A round scale that leaves some stake showing above the snow. Everything is in the user's unit. */
-export function stakeScale(topCm: number, units: Units): { max: number; ticks: number[]; toUnit: (cm: number) => number } {
-  const toUnit = (cm: number) => (units === 'imperial' ? cmToIn(cm) : cm), tops = TOPS[units];
-  let i = tops.findIndex((t) => t >= toUnit(topCm) * 1.12);
-  if (i < 0) i = tops.length - 1;
-  const max = Math.max(tops[i]!, Math.ceil(toUnit(topCm))), step = STEP[units][i]!;
-  return { max, ticks: Array.from({ length: Math.floor(max / step) + 1 }, (_, n) => n * step), toUnit };
+/** [top of the stake, one painted block, one small tick], all in the user's unit. Metric has its own round marks. */
+const SCALES: Record<StakeType, Record<Units, [number, number, number][]>> = {
+  storm: {
+    imperial: [[12, 2, 1], [24, 4, 1], [36, 6, 2], [60, 10, 5], [96, 12, 6], [144, 24, 12]],
+    metric: [[30, 5, 1], [60, 10, 5], [100, 20, 5], [150, 25, 5], [240, 40, 20], [400, 50, 25]],
+  },
+  ground: {
+    imperial: [[24, 4, 1], [36, 4, 2], [48, 6, 2], [72, 6, 2], [96, 12, 4], [144, 12, 4], [240, 20, 10], [360, 30, 15]],
+    metric: [[60, 10, 2], [100, 10, 5], [150, 25, 5], [200, 20, 10], [300, 25, 12.5], [400, 50, 10], [600, 50, 25], [900, 100, 50]],
+  },
+};
+
+/** The smallest round scale that leaves at least one whole painted block showing above the snow. */
+export function stakeScale(topCm: number, units: Units, type: StakeType): StakeScale {
+  const toUnit = (cm: number) => (units === 'imperial' ? cmToIn(cm) : cm), top = toUnit(topCm), list = SCALES[type][units];
+  let [max, step, tick] = list.find(([m, s]) => top <= m - s) ?? list.at(-1)!;
+  while (top > max - step) { max *= 2; step *= 2; tick *= 2; }
+  const every = (n: number) => Array.from({ length: Math.round(max / n) }, (_, i) => (i + 1) * n);
+  return { max, step, marks: every(step), ticks: every(tick).filter((t) => t % step !== 0), toUnit };
 }
 
 /** Pushes side labels apart, keeping their order, inside [min, max]. y grows downward. */
