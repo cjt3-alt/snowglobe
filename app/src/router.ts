@@ -1,9 +1,11 @@
 import { useStore } from './store.ts';
 
 const parse = () => /^\/r\/([a-z0-9-]+)\/?$/.exec(location.pathname)?.[1] ?? null;
+const comparing = (): [string, string | null] | null => { const m = /^\/compare\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?\/?$/.exec(location.pathname); return m ? [m[1]!, m[2] ?? null] : null; };
 export function startRouter(): () => void {
-  // The about page lies over the map, so whatever was open under it stays as it was.
-  const sync = () => useStore.setState(/^\/about\/?$/.test(location.pathname) ? { about: true, hovered: null } : { about: false, slug: parse(), hovered: null });
+  // The about and compare pages lie over the map, so whatever was open underneath stays as it was.
+  const sync = () => useStore.setState(/^\/about\/?$/.test(location.pathname) ? { about: true, compare: null, hovered: null }
+    : comparing() ? { about: false, compare: comparing(), hovered: null } : { about: false, compare: null, slug: parse(), hovered: null });
   sync();
   addEventListener('popstate', sync);
   return () => removeEventListener('popstate', sync);
@@ -24,7 +26,18 @@ export function openAbout() {
   history.pushState({ fromApp: true }, '', '/about');
   useStore.setState({ about: true, hovered: null });
 }
-export function closeAbout() {
+/** Opens the compare page, or changes who is on it. */
+export function compareWith(a: string, b: string | null) {
+  const to = `/compare/${a}${b ? `/${b}` : ''}`;
+  if (useStore.getState().compare) history.replaceState(history.state, '', to);
+  else history.pushState({ fromApp: true }, '', to);
+  useStore.setState({ compare: [a, b], hovered: null });
+}
+export function leaveCompareFor(slug: string) {
+  history.replaceState(null, '', `/r/${slug}`);
+  useStore.setState({ compare: null, slug });
+}
+export function closePage() {
   if (history.state?.fromApp) history.back();
-  else { history.pushState(null, '', '/'); useStore.setState({ about: false, slug: null }); }
+  else { history.pushState(null, '', '/'); useStore.setState({ about: false, compare: null, slug: null }); }
 }

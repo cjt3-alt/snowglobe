@@ -8,7 +8,7 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ## Start here (updated 2026-12-23, 12:50 AM)
 
-**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is in progress on the branch `claude/funny-archimedes-ih8ymt`, not yet reviewed or merged.
+**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is built on the branch `claude/funny-archimedes-ih8ymt`, not yet reviewed or merged.
 
 | Milestone | Status |
 |---|---|
@@ -17,14 +17,14 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test. Installable app dropped |
+| M5 Finish | **Built on a branch, waiting for the owner's review.** It has: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test, side-by-side compare. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
 2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-5. **M5, on the branch:** ~~favorites~~, ~~"Most new snow" list~~, ~~shake~~, ~~falling snow~~, ~~about page~~, ~~accessibility and speed pass~~, ~~end-to-end test~~ (done), then a simple comparison of two resorts.
+5. **Review M5** on the branch, on the laptop with live data: favorites, "Most new snow" list, shake, falling snow, about page and compare. See "Not tested in the cloud" below. Then decide whether to merge.
 6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
 7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
@@ -70,7 +70,8 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, falling snow.** Light snow drifts over the mountain when the latest weather there says it is snowing, and the panel says "Snowing at the summit" (or mid-mountain) so the reason is visible. Checked with St. Anton (snowing) and Niseko (cloudy, no flakes).
 - **Dec 23, about page.** At `/about`, linked from the legend and from the sources in every resort panel. Explains Reported, Station and Modeled in plain words, why most resorts show no depth, how fresh the numbers are, credits, the safety line and what is stored in the browser.
 - **Dec 23, accessibility and speed.** Results and what is left are at the end of section 8. Fixed: closing a resort returns the focus to the row you came from, a phone keyboard no longer pops up on Back, the legend no longer covers the search box on a sideways phone, the title fits 320 px screens, green run names are darker, and a resort's own dot no longer covers its runs. Loading is about a quarter faster.
-- **Dec 23, end-to-end test.** `npm run e2e` opens the built app in a real browser at desktop and phone size, searches "alta", presses Enter, checks the depth and its source, and goes back. It also checks favorites, the blank-sheet fault, and that no weather service is called. All 6 pass in the cloud.
+- **Dec 23, end-to-end test.** `npm run e2e` opens the built app in a real browser at desktop and phone size, searches "alta", presses Enter, checks the depth and its source, and goes back. It also checks favorites, the blank-sheet fault, and that no weather service is called. All of it passes in the cloud.
+- **Dec 23, compare two resorts.** "Compare" beside the local time in a resort panel, then pick the second one. Same numbers, side by side, each with its source and age.
 
 ---
 
@@ -141,6 +142,11 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - No snow data for a resort: hollow dot, panel says "No snow reading for this resort yet".
 - Off-season hemisphere: show the resort normally with "Likely closed for the season" only when a real source says closed. Do not infer it.
 - WebGL2 unavailable: render the list, search and snow panel without a map.
+
+### 2.5 Compare (`/compare/:slug/:slug`) [built]
+- Opened from a resort panel. The second resort is picked with the same search. The address can be shared.
+- Depth, new snow, forecast, temperature, wind, summit, vertical, lifts and run length, side by side, on one page over the map.
+- No winner is marked. When one number is from a station and the other is modeled, a line says the difference may come from the method.
 
 ---
 
@@ -571,9 +577,9 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 - WCAG AA text contrast. Panel opening moves focus; closing returns it.
 
 **Checked 2026-12-23 [built]**, in Chromium in the cloud, at 320, 375, 740, 1000 and 1280 px wide:
-- **Automatic check (axe, WCAG 2.2 AA):** globe, list, search, resort and about page. One remark is left: it wants the scrolling search results to be focusable. They follow the arrow keys, which is the normal pattern, so it stays.
+- **Automatic check (axe, WCAG 2.2 AA):** globe, list, search, resort, about and compare pages. One remark is left: it wants the scrolling search results to be focusable. They follow the arrow keys, which is the normal pattern, so it stays.
 - **Contrast:** all text colors pass on the panels. Text over the map itself was not measured, because the tiles do not load there. The two palest steps of the snow scale are faint against the white legend; the words beside them carry the meaning.
-- **JavaScript without MapLibre:** 129 KB gzipped, under the 150 KB limit. MapLibre is now a separate file (261 KB), so an app update does not download it again.
+- **JavaScript without MapLibre:** 130 KB gzipped, under the 150 KB limit. MapLibre is now a separate file (261 KB), so an app update does not download it again.
 - **Loading:** about 2.9 s until the globe has its dots and controls, down from 3.9 s, with a made-up 3,801-resort world on a simulated 4G connection and a processor slowed four times. **That misses the 2.5 s goal**, but this machine also has no graphics card, so only a real phone can settle it. The gain came from fetching the data files at once and building the search index after the globe.
 - **Falling snow** turns itself off on a slow device. Lowering the terrain exaggeration was not built, because it would not give the device any less to draw.
 
@@ -656,9 +662,9 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 *Built 2026-12-23, three-day check still to pass.* It runs on the owner's PC for now. A simulated three days at full size stayed inside every limit.
 
-**M5. Finish.** "Most new snow" list, favorites, shake, falling snow, accessibility pass, about page. The installable app (PWA) was dropped on 2026-12-23.
+**M5. Finish.** "Most new snow" list, favorites, shake, falling snow, accessibility pass, about page. *Built 2026-12-23 on a branch, not yet reviewed or merged.* The installable app (PWA) was dropped on 2026-12-23.
 
-**Later:** licensed resort reports, season-to-date and "compared with normal" from SNOTEL history, side-by-side compare, powder alerts, pass filters (Epic, Ikon), webcams.
+**Later:** licensed resort reports, season-to-date and "compared with normal" from SNOTEL history, ~~side-by-side compare~~ (built, 2.5), powder alerts, pass filters (Epic, Ikon), webcams.
 
 ---
 

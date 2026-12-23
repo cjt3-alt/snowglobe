@@ -46,6 +46,20 @@ test('a favorite is kept, and comes first in search', async ({ page }) => {
   await expect(page.getByRole('option').first()).toContainText('Niseko United');
 });
 
+test('two resorts side by side, each number with its own source', async ({ page }) => {
+  await page.goto('/r/alta-ski-area-us-ut');
+  await page.getByRole('button', { name: 'Compare' }).click();
+  await page.getByRole('combobox', { name: 'Find the second resort' }).fill('st anton');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/compare\/alta-ski-area-us-ut\/st-anton/);
+  await expect(page.getByRole('heading', { name: 'Compare two resorts' })).toBeFocused();
+  const depth = page.locator('.compare section', { hasText: 'Snow depth' }).getByRole('listitem');
+  await expect(depth.nth(0)).toContainText(/50 in\s*Station · SNOTEL 1308 Atwater/);
+  await expect(depth.nth(1)).toContainText('No reliable snow depth here');
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/r\/alta-ski-area-us-ut$/);
+});
+
 test('nothing can scroll the page away from under the panel', async ({ page }) => {
   await page.goto('/r/alta-ski-area-us-ut');
   await expect(page.locator('.stake')).toBeVisible();
