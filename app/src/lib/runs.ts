@@ -1,7 +1,7 @@
 import type { Convention, Difficulty } from '@snowglobe/shared';
 import { getRunColorName, type RunDifficulty, type RunDifficultyConvention } from 'openskidata-format';
 
-const HEX: Record<string, string> = { green: '#1E8A44', blue: '#1668B8', red: '#D3342F', black: '#12222B', orange: '#D97700', grey: '#5E6B72' };
+const HEX: Record<string, string> = { green: '#1B7D3E', blue: '#1668B8', red: '#D3342F', black: '#12222B', orange: '#D97700', grey: '#5E6B72' };
 export type Shape = 'circle' | 'square' | 'diamond' | 'double' | null;
 export interface RunStyle { name: string; hex: string; shape: Shape }
 

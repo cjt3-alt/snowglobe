@@ -1,5 +1,6 @@
 import { formatSnowfall } from '@snowglobe/shared';
 import { useCallback, useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { SourceLabel } from './components/SourceLabel.tsx';
 import { About } from './features/about/About.tsx';
 import { Globe } from './features/globe/Globe.tsx';
@@ -18,7 +19,7 @@ const hasWebGL2 = () => !!document.createElement('canvas').getContext('webgl2');
 
 export function App() {
   const [mapOk, setMapOk] = useState(hasWebGL2);
-  const { snow, snowError, resortError, resorts, slug, about } = useStore();
+  const { snow, snowError, resortError, resorts, slug, about } = useStore(useShallow((s) => ({ snow: s.snow, snowError: s.snowError, resortError: s.resortError, resorts: s.resorts, slug: s.slug, about: s.about })));
   const resort = resorts?.find((r) => r.slug === slug) ?? null, unknown = !!slug && !!resorts && !resort;
   useEffect(startRouter, []);
   useEffect(() => onFavoritesChanged((favorites) => useStore.setState({ favorites })), []);

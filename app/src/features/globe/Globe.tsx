@@ -4,7 +4,7 @@ import { loadGeo, warm } from '../../lib/data.ts';
 import { openResort } from '../../router.ts';
 import { globeRadius, startRotation } from '../../map/camera.ts';
 import { createMap } from '../../map/createMap.ts';
-import { addDots, DOTS, highlight, setWindow, showDots, toGeoJSON } from '../../map/dots.ts';
+import { addDots, DOTS, highlight, setOpen, setWindow, showDots, toGeoJSON } from '../../map/dots.ts';
 import { createFlight } from '../../map/flight.ts';
 import { addResortLayers, setResortGeo } from '../../map/resort.ts';
 import { useStore } from '../../store.ts';
@@ -86,6 +86,7 @@ export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
       if (slug === shown || !resorts || !map.getLayer('run-line')) return;
       const r = resorts.find((x) => x.slug === slug);
       shown = slug;
+      setOpen(map, r ? resorts.indexOf(r) : null);
       hover(null);
       if (!r) { flight.toGlobe(); return; }
       stop();
@@ -113,7 +114,7 @@ export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
   return (
     <div className={`globe ${shaking ? 'shaken' : ''}`}>
       <div className="globe-shadow" ref={shadow} />
-      <div className="globe-map" ref={box} aria-label="Globe of ski resorts" />
+      <div className="globe-map" ref={box} />
       <div className="globe-rim" ref={rim}>{flurry > 0 && (shaking || slug) && <Flurry key={flurry} />}</div>
       {slug && <Snowfall key={slug} slug={slug} />}
       <HoverCard mapRef={mapRef} />

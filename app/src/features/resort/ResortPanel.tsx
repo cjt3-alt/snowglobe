@@ -5,6 +5,7 @@ import { SnowStake } from '../../components/SnowStake.tsx';
 import { SnowStrip } from '../../components/SnowStrip.tsx';
 import { SourceLabel } from '../../components/SourceLabel.tsx';
 import { loadDetail, loadGeo } from '../../lib/data.ts';
+import { returnFocus } from '../../lib/focus.ts';
 import { ago, place } from '../../lib/format.ts';
 import { openGlobe } from '../../router.ts';
 import { useStore } from '../../store.ts';
@@ -24,7 +25,7 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
   const geo = useFile<ResortGeo>(loadGeo, resort.slug), detail = useFile<ResortDetail>(loadDetail, resort.slug);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, [resort.slug]);
-  useEffect(() => () => document.getElementById('search')?.focus({ preventScroll: true }), []);
+  useEffect(() => returnFocus, []);
 
   // The detail file may be newer than the globe's. Fall back to the globe's reading if it is missing.
   const s = detail === undefined ? undefined : (detail?.summary ?? snow?.byKey.get(resort.key) ?? null);

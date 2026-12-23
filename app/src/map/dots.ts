@@ -33,6 +33,9 @@ const radius = ['interpolate', ['linear'], ['zoom'],
 ] as never;
 const byTier: FilterSpecification = ['any', ['==', ['get', 'tier'], 1], ['all', ['==', ['get', 'tier'], 2], ['>=', ['zoom'], 4]], ['>=', ['zoom'], 6]];
 
+/** Close up, the open resort's own dot would cover its runs. */
+export const setOpen = (map: Map, id: number | null) => map.setFilter(DOTS, id === null ? byTier : ['all', byTier, ['any', ['!=', ['id'], id], ['<', ['zoom'], 8]]] as FilterSpecification);
+
 export function addDots(map: Map, data: GeoJSON.FeatureCollection, w: SnowWindow) {
   map.addSource('resorts', { type: 'geojson', data, attribution: ATTR });
   map.addLayer({

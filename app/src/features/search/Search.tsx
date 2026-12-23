@@ -13,10 +13,12 @@ export function Search() {
   const { resorts, snow, units, favorites } = useStore();
   const [query, setQuery] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const search = useMemo(() => (resorts ? createSearch(resorts) : null), [resorts]);
+  // Indexing 3,801 names takes a third of a second on a phone, so it waits until the globe is up or the first letter is typed.
+  const search = useMemo(() => { let made: ReturnType<typeof createSearch> | null = null; return () => (made ??= resorts && createSearch(resorts)); }, [resorts]);
+  useEffect(() => { const t = setTimeout(search, 2500); return () => clearTimeout(t); }, [search]);
   const idle = useMemo(() => suggestions(favorites, resorts ?? [], (k) => snow?.byKey.get(k)?.new72.value ?? null), [favorites, resorts, snow]);
   const typed = query.trim() !== '';
-  const hits = typed ? (search?.(query) ?? []) : [...idle.favorites, ...idle.popular];
+  const hits = typed ? (search()?.(query) ?? []) : [...idle.favorites, ...idle.popular];
   const current = resorts?.[hits[active] ?? -1];
 
   // Warm the files for the highlighted row, so they are there on landing.

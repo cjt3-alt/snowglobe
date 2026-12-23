@@ -17,14 +17,14 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page. Installable app dropped |
+| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
 2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-5. **M5, on the branch:** ~~favorites~~, ~~"Most new snow" list~~, ~~shake~~, ~~falling snow~~, ~~about page~~ (done), then accessibility and speed pass, end-to-end test, and a simple comparison of two resorts.
+5. **M5, on the branch:** ~~favorites~~, ~~"Most new snow" list~~, ~~shake~~, ~~falling snow~~, ~~about page~~, ~~accessibility and speed pass~~ (done), then end-to-end test, and a simple comparison of two resorts.
 6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
 7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
@@ -32,7 +32,13 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 1. **Read the wording on the about page** before anything goes public, above all "Before you go" and the line that says our resort files are shared under the same open license (ODbL). It follows section 10, but it speaks in your name.
 
 ### Not tested in the cloud
-The cloud machine cannot load map tiles, has no graphics card and is not a phone. So terrain, water, borders, place names, smoothness and real touch need a look on the laptop and a phone.
+The cloud machine cannot load map tiles, has no graphics card and is not a phone. So these still need a look on the laptop and a phone:
+- Terrain, water, borders and place names, alone and under the falling snow.
+- Smoothness: the 50 frames a second goal, and whether the snow and the shake slow a phone down.
+- Real touch: dragging the sheet, tapping dots, and phone shake on an iPhone and an Android phone.
+- A real screen reader. Only automatic checks and keyboard use were tested.
+- Safari and Firefox. Only Chromium was used.
+- The snow list, search and Shake with all 3,801 real resorts. The samples have 8.
 
 ### Running it
 Run these in the project folder. On the owner's laptop, its path is in their own copy of this file:
@@ -62,6 +68,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, shake.** The Shake button stirs up snow inside the globe, then flies to a random resort with 6 in or more in the last 72 hours, or one of the top 20 if there is none. On a phone, "Use phone shake" is a separate button, so an iPhone only asks for permission after that tap. Tested with made-up motion readings, **not with a real phone in hand.**
 - **Dec 23, falling snow.** Light snow drifts over the mountain when the latest weather there says it is snowing, and the panel says "Snowing at the summit" (or mid-mountain) so the reason is visible. Checked with St. Anton (snowing) and Niseko (cloudy, no flakes).
 - **Dec 23, about page.** At `/about`, linked from the legend and from the sources in every resort panel. Explains Reported, Station and Modeled in plain words, why most resorts show no depth, how fresh the numbers are, credits, the safety line and what is stored in the browser.
+- **Dec 23, accessibility and speed.** Results and what is left are at the end of section 8. Fixed: closing a resort returns the focus to the row you came from, a phone keyboard no longer pops up on Back, the legend no longer covers the search box on a sideways phone, the title fits 320 px screens, green run names are darker, and a resort's own dot no longer covers its runs. Loading is about a quarter faster.
 
 ---
 
@@ -560,6 +567,13 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 - Load `geo` and `detail` only on demand.
 - Everything on the map is also reachable through search and the list, by keyboard, with visible focus.
 - WCAG AA text contrast. Panel opening moves focus; closing returns it.
+
+**Checked 2026-12-23 [built]**, in Chromium in the cloud, at 320, 375, 740, 1000 and 1280 px wide:
+- **Automatic check (axe, WCAG 2.2 AA):** globe, list, search, resort and about page. One remark is left: it wants the scrolling search results to be focusable. They follow the arrow keys, which is the normal pattern, so it stays.
+- **Contrast:** all text colors pass on the panels. Text over the map itself was not measured, because the tiles do not load there. The two palest steps of the snow scale are faint against the white legend; the words beside them carry the meaning.
+- **JavaScript without MapLibre:** 129 KB gzipped, under the 150 KB limit. MapLibre is now a separate file (261 KB), so an app update does not download it again.
+- **Loading:** about 2.9 s until the globe has its dots and controls, down from 3.9 s, with a made-up 3,801-resort world on a simulated 4G connection and a processor slowed four times. **That misses the 2.5 s goal**, but this machine also has no graphics card, so only a real phone can settle it. The gain came from fetching the data files at once and building the search index after the globe.
+- **Falling snow** turns itself off on a slow device. Lowering the terrain exaggeration was not built, because it would not give the device any less to draw.
 
 ---
 

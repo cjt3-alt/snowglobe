@@ -200,3 +200,10 @@ h1 { font-size: 36px; line-height: 1; font-weight: 750; }
   .plain { padding: 72px 16px 300px; }
   .maplibregl-ctrl-bottom-right { bottom: auto; top: 8px; }
 }
+
+/* A phone on its side: the legend scrolls below the search box and never covers it. */
+@media (min-width: 700px) and (max-height: 560px) {
+  header { top: 12px; }
+  .legend { bottom: 12px; max-height: calc(100% - 136px); overflow: auto; }
+}
+@media (max-width: 359px) { h1 { font-size: 28px; line-height: 36px; } }

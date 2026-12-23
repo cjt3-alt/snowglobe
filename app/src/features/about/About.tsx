@@ -13,7 +13,7 @@ export function About() {
   }, []);
   const sensors = useMemo(() => (snow ? [...snow.byKey.values()].filter((s) => s.depth.kind === 'station' && s.depth.value !== null).length : 0), [snow]);
   return (
-    <div className="about">
+    <div className="about" role="main">
       <article>
         <button type="button" className="back" onClick={closeAbout}>Back to the map</button>
         <h1 ref={title} tabIndex={-1}>About Snowglobe</h1>

@@ -2,6 +2,7 @@ import { formatSnowfall } from '@snowglobe/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SourceLabel } from '../../components/SourceLabel.tsx';
 import { warm } from '../../lib/data.ts';
+import { openedFromList } from '../../lib/focus.ts';
 import { countryName, place } from '../../lib/format.ts';
 import { EVERYWHERE, leaders, type Area } from '../../lib/leaderboard.ts';
 import { useMedia } from '../../lib/media.ts';
@@ -44,8 +45,8 @@ function List({ sheet = false }: { sheet?: boolean }) {
           <ol className="top" onPointerLeave={() => point(null, null)}>
             {rows.map(({ index, resort, reading }) => (
               <li key={resort.key}>
-                <a href={`/r/${resort.slug}`} onPointerEnter={() => point(index, resort.slug)} onFocus={() => point(index, resort.slug)} onBlur={() => point(null, null)}
-                  onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openResort(resort.slug); }}>
+                <a href={`/r/${resort.slug}`} onPointerEnter={() => point(index, resort.slug)} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(index, resort.slug); }} onBlur={() => point(null, null)}
+                  onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openedFromList(resort.slug); openResort(resort.slug); }}>
                   <strong>{resort.name}</strong><b>{formatSnowfall(reading.value, units)}</b>
                   <span className="where">{place(resort)}</span>
                   <SourceLabel reading={reading} />

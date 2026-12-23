@@ -10,6 +10,7 @@ export function createMap(container: HTMLElement): Map {
   const map = new Map({
     container, style, center, attributionControl: false, maxPitch: 75, minZoom: -1, dragRotate: true,
     zoom: zoomForRadius(phone ? Math.min(w * 0.47, h * 0.33) : Math.min(w, h) * 0.43, center[1], h),
+    locale: { 'Map.Title': 'Globe of ski resorts. Every resort is also in the search box and the snow list' },
     canvasContextAttributes: { antialias: true },
   });
   if (phone) map.setPadding({ top: 40, bottom: 230, left: 0, right: 0 });
