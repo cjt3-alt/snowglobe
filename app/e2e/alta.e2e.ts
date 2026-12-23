@@ -55,6 +55,35 @@ test('a favorite is kept, and comes first in search', async ({ page }) => {
   await expect(page.getByRole('option').first()).toContainText('Niseko United');
 });
 
+test('the app opens on my mountain, with the globe one tap away', async ({ page }) => {
+  await page.goto('/r/niseko-united-jp-01');
+  await expect(page.getByRole('button', { name: 'Make this my mountain' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Favorite' }).click();
+  await page.getByRole('button', { name: 'Make this my mountain' }).click();
+  await expect(page.locator('.home-line')).toContainText('Snowglobe opens here');
+
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/r\/niseko-united-jp-01$/);
+  await expect(page.getByRole('heading', { name: 'Niseko United' })).toBeFocused();
+  await page.getByRole('button', { name: 'Back to the globe' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('region', { name: 'Map controls and legend' })).toBeVisible();
+  // Reloading the globe keeps the globe, and a link to another resort still opens that resort.
+  await page.reload();
+  await page.getByRole('combobox', { name: /Search resorts/ }).click();
+  await expect(page.getByRole('group', { name: 'My mountain' })).toContainText('Niseko United');
+  await expect(page).toHaveURL('/');
+  await page.goto('/r/alta-ski-area-us-ut');
+  await expect(page.getByRole('heading', { name: 'Alta Ski Area' })).toBeVisible();
+
+  // Taking the star away clears it.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Favorite' }).click();
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Map controls and legend' })).toBeVisible();
+  await expect(page).toHaveURL('/');
+});
+
 test('two resorts side by side, each number with its own source', async ({ page }) => {
   await page.goto('/r/alta-ski-area-us-ut');
   await page.getByRole('button', { name: 'Compare' }).click();

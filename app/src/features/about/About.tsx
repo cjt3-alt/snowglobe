@@ -42,7 +42,7 @@ export function About() {
       </ul>
 
       <h2>Your privacy</h2>
-      <p>There is no account. Your favorites and your choice of inches or cm are saved in this browser only. Clearing the browser’s data removes them. Map pictures are loaded straight from Mapterhorn and OpenFreeMap.</p>
+      <p>There is no account. Your favorites, your mountain and your choice of inches or cm are saved in this browser only. Clearing the browser’s data removes them. Map pictures are loaded straight from Mapterhorn and OpenFreeMap.</p>
     </Page>
   );
 }

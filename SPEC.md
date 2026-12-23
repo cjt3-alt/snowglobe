@@ -78,6 +78,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, taller ground stake.** More board above the snow, and a cutaway down to the ground. Also fixed: a depth like "127 cm" broke onto two lines above the stake. The storm table is unchanged. 72 tests pass.
 - **Dec 23, first screen (proposals B1, A2 and B5).** The resort panel opens with a one-sentence answer, new snow leads when there is some, and conditions, mountain facts and sources are folded below. See 2.3. Merged into `main`.
 - **Dec 23, small fixes (section 13 C).** Clearer day labels, shorter station names, plainer freezing level, a plain zero and a shorter phone legend.
+- **Dec 23, my mountain (A1).** Mark one favorite and the app opens there. See 2.3.
 
 ---
 
@@ -136,7 +137,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - Snow panel: right side on desktop (about 400 px), draggable bottom sheet on mobile (peek / half / full). Only the panel's own content scrolls: the page uses `overflow: clip`, because `hidden` can still be scrolled by a script **[built]**.
 
 **Snow panel, top to bottom**
-1. Name, region, local time, favorite button **[built]**: beside "Back to the globe", so it stays in reach when the phone sheet is lowered.
+1. Name, region, local time, favorite button **[built]**: beside "Back to the globe", so it stays in reach when the phone sheet is lowered. A favorite can be made **my mountain**: a fresh visit to `/` then opens there, with the globe one step back. Links to other pages, and reloading the globe, stay where they are. It is saved in this browser as a stable key, comes first in search, and is cleared when the star is taken away **[built]**.
 2. **The answer, in one sentence**, built only from the numbers: "16 in of new snow in 3 days. No snow until Friday, then about 6 in by Sunday." The line under it says which part is sensor and which is modeled. It says "no snow" and not "dry", because the forecast files hold no rain. A day counts as snowy from 1 cm; below that it is "little or no snow". It stops at the first day with no forecast (`app/src/lib/answer.ts`) **[built]**.
 3. **The big number.** With 1 in (2.54 cm) or more in 72 h, new snow leads and depth is second. Otherwise depth leads. Where there is no depth, new snow always leads. Each has its own source label **[built]**.
 4. **Snow stake** (section 7.4): depth plus 24/48/72 h.
@@ -703,7 +704,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ## 13. Proposals (2026-12-23, waiting for the owner)
 
-**A3 is approved and built. A2, B1 and B5 are built and merged (see 2.3), and section C is built. Nothing else here is approved.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
+**A3 is approved and built. A2, B1 and B5 are built and merged (see 2.3), section C is merged, and A1 is built (see 2.3). Nothing else here is approved.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
 
 **What prompted it.** The owner's goal: "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort." The app today is strongest at "where in the world did it snow?". For someone following one mountain it has gaps:
 - It opens on a globe that is half empty ocean, and their mountain is a search away every time.
@@ -716,7 +717,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 | | Proposal | Why | Needs |
 |---|---|---|---|
-| **A1** ★ | **My mountain.** Mark one favorite as home. The app opens there, with the globe one tap away | Turns a search into a glance | Favorites (M5) |
+| **A1** ✓ | **My mountain.** Mark one favorite as home. The app opens there, with the globe one tap away | Turns a search into a glance | Favorites (M5) |
 | **A2** ✓ | **One-sentence answer** at the top, built only from the numbers: "16 in of new snow in 3 days. Dry until Friday, then about 6 in by Sunday." Forecast parts say they are modeled | The thing people came for, in two seconds | Nothing new |
 | **A3** ✓ | **Keep history.** Built 2026-12-23, see 5.5 | A4 and A5, and a fair check of the forecast, depend on it | Done |
 | **A4** | **Since your last visit:** "+9 in since Sunday morning" | Real updates, without accounts | A3 |
@@ -742,7 +743,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 | **B9** | **Share card:** a picture of the mountain, stake, date and source | A nice thing to send friends. No resort logos |
 
 ### C. Small fixes seen while looking
-**All built 2026-12-23, on the branch `claude/gifted-hypatia-1goi3c`:**
+**All built and merged 2026-12-23:**
 - The strip says "3 days ago", "2 days ago", "Last 24 h". These are 24-hour blocks counted back from now, so day names would be wrong.
 - "The whole mountain is below freezing."
 - "Atwater station, 0.9 mi away". It says "station" and not "sensor", to match the Station label and the example in section 3. The globe and the list leave out the distance, because it is only in the resort's own file. The full name, "SNOTEL 1308 Atwater", is under Sources.
@@ -752,7 +753,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 ### Suggested order
 1. ~~**A3**~~ Done 2026-12-23.
 2. ~~**B1, A2 and B5**~~ Done 2026-12-23.
-3. **A1**, once favorites are merged.
+3. ~~**A1**~~ Built 2026-12-23, on the branch `claude/gifted-hypatia-1goi3c`.
 4. **A6**, then **B2**.
 
 Everything else can wait until those are in and used for a week.

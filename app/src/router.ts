@@ -1,3 +1,5 @@
+import type { ResortIndex } from '@snowglobe/shared';
+import { warm } from './lib/data.ts';
 import { useStore } from './store.ts';
 
 const parse = () => /^\/r\/([a-z0-9-]+)\/?$/.exec(location.pathname)?.[1] ?? null;
@@ -16,6 +18,16 @@ export function openResort(slug: string) {
   if (useStore.getState().slug) history.replaceState(history.state, '', `/r/${slug}`);
   else history.pushState({ fromGlobe: true }, '', `/r/${slug}`);
   useStore.setState({ slug, hovered: null });
+}
+/** Only a fresh visit to the front page opens my mountain. A link to another page, a reload of the globe, and Back all stay where they are. */
+export function startsAtHome(): boolean {
+  const how = (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+  return location.pathname === '/' && !!useStore.getState().home && how !== 'reload' && how !== 'back_forward';
+}
+/** The globe stays underneath as its own history entry, so Back leads to it. */
+export function openHome(resorts: ResortIndex[]) {
+  const { home, slug, about, compare } = useStore.getState(), r = resorts.find((x) => x.key === home);
+  if (r && !slug && !about && !compare && location.pathname === '/') { warm(r.slug); openResort(r.slug); }
 }
 export function openGlobe() {
   if (!useStore.getState().slug) return;

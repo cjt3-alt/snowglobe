@@ -1,5 +1,5 @@
 /** Favorites live in this browser only, as stable resort keys. Slugs and the data's own ids are not used, so a weekly rebuild cannot lose them. */
-const NAME = 'favorites';
+const NAME = 'favorites', HOME = 'home';
 export function parseFavorites(raw: string | null): string[] {
   try {
     const v: unknown = JSON.parse(raw ?? '[]');
@@ -10,9 +10,12 @@ export const toggle = (keys: string[], key: string): string[] => (keys.includes(
 
 export const readFavorites = (): string[] => { try { return parseFavorites(localStorage.getItem(NAME)); } catch { return []; } };
 export const writeFavorites = (keys: string[]) => { try { localStorage.setItem(NAME, JSON.stringify(keys)); } catch { /* private mode: kept until the page closes */ } };
+/** My mountain: the one favorite the app opens on. Also a stable key. */
+export const readHome = (): string | null => { try { return localStorage.getItem(HOME); } catch { return null; } };
+export const writeHome = (key: string | null) => { try { if (key === null) localStorage.removeItem(HOME); else localStorage.setItem(HOME, key); } catch { /* private mode */ } };
 /** Another tab changed them. */
-export function onFavoritesChanged(then: (keys: string[]) => void): () => void {
-  const f = (e: StorageEvent) => { if (e.key === NAME || e.key === null) then(readFavorites()); };
+export function onFavoritesChanged(then: (now: { favorites: string[]; home: string | null }) => void): () => void {
+  const f = (e: StorageEvent) => { if (e.key === NAME || e.key === HOME || e.key === null) then({ favorites: readFavorites(), home: readHome() }); };
   addEventListener('storage', f);
   return () => removeEventListener('storage', f);
 }
