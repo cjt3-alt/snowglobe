@@ -12,6 +12,7 @@ import { compareWith, openGlobe } from '../../router.ts';
 import { useStore } from '../../store.ts';
 import { Conditions, ConditionsBrief } from './Conditions.tsx';
 import { FavoriteButton } from './FavoriteButton.tsx';
+import { HomeLine } from './HomeLine.tsx';
 import { RunKey } from './RunKey.tsx';
 import { Sheet } from './Sheet.tsx';
 
@@ -38,6 +39,7 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
       <FavoriteButton resortKey={resort.key} />
       <h2 id="resort-name" ref={title} tabIndex={-1}>{resort.name}</h2>
       <p className="where">{place(resort)}{detail && <> · <LocalTime tz={detail.tz} /></>} · <button type="button" className="text" onClick={() => compareWith(resort.slug, null)}>Compare</button></p>
+      <HomeLine resortKey={resort.key} />
 
       {s === undefined ? <p className="loading">Loading snow…</p> : s === null || (s.new72.value === null && depth === null) ? <p className="loading">No snow reading for this resort yet</p> : (
         <section aria-label="Snow">

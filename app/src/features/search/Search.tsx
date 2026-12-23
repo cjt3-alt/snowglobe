@@ -12,16 +12,16 @@ const KIND = { reported: 'reported', station: 'station', modeled: 'modeled' } as
 interface Props { id?: string; label?: string; /** Leaves one resort out. */ omit?: string; onPick?: (slug: string) => void }
 /** The main search box, and the picker on the compare page. */
 export function Search({ id = 'search', label, omit, onPick = openResort }: Props) {
-  const { resorts, snow, units, favorites } = useStore();
+  const { resorts, snow, units, favorites, home } = useStore();
   const [query, setQuery] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   // Indexing 3,801 names takes a third of a second on a phone, so it waits until the globe is up or the first letter is typed.
   const search = useMemo(() => { let made: ReturnType<typeof createSearch> | null = null; return () => (made ??= resorts && createSearch(resorts)); }, [resorts]);
   useEffect(() => { const t = setTimeout(search, 2500); return () => clearTimeout(t); }, [search]);
-  const idle = useMemo(() => suggestions(favorites, resorts ?? [], (k) => snow?.byKey.get(k)?.new72.value ?? null), [favorites, resorts, snow]);
+  const idle = useMemo(() => suggestions(home ? [home, ...favorites.filter((k) => k !== home)] : favorites, resorts ?? [], (k) => snow?.byKey.get(k)?.new72.value ?? null), [favorites, home, resorts, snow]);
   const typed = query.trim() !== '';
   const keep = (i: number) => resorts?.[i]?.slug !== omit;
-  const favs = idle.favorites.filter(keep), popular = idle.popular.filter(keep);
+  const favs = idle.favorites.filter(keep), mine = favs.length && home && resorts![favs[0]!]!.key === home ? 1 : 0, popular = idle.popular.filter(keep);
   const hits = typed ? (search()?.(query, omit ? 9 : 8) ?? []).filter(keep).slice(0, 8) : [...favs, ...popular];
   const current = resorts?.[hits[active] ?? -1];
 
@@ -79,7 +79,8 @@ export function Search({ id = 'search', label, omit, onPick = openResort }: Prop
           <div id={`${id}-results`} role="listbox" aria-label="Resorts">
             {typed ? <ul role="presentation">{hits.map(row)}</ul> : (
               <>
-                <Group title="Favorites" rows={favs.map(row)} />
+                <Group title="My mountain" rows={favs.slice(0, mine).map(row)} />
+                <Group title="Favorites" rows={favs.slice(mine).map((i, n) => row(i, mine + n))} />
                 <Group title="Most new snow, last 72 hours" rows={popular.map((i, n) => row(i, favs.length + n))} />
               </>
             )}
