@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { SourceLabel } from './components/SourceLabel.tsx';
 import { Globe } from './features/globe/Globe.tsx';
 import { ResortPanel } from './features/resort/ResortPanel.tsx';
+import { closeList, SnowList } from './features/leaderboard/SnowList.tsx';
 import { Search } from './features/search/Search.tsx';
 import { openGlobe, startRouter } from './router.ts';
 import { Legend } from './features/globe/Legend.tsx';
@@ -21,7 +22,7 @@ export function App() {
   useEffect(() => onFavoritesChanged((favorites) => useStore.setState({ favorites })), []);
   useEffect(() => { document.title = resort ? `${resort.name} | Snowglobe` : 'Snowglobe'; }, [resort]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') openGlobe(); };
+    const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (useStore.getState().slug) openGlobe(); else closeList(); };
     addEventListener('keydown', esc);
     return () => removeEventListener('keydown', esc);
   }, []);
@@ -47,7 +48,7 @@ export function App() {
           {unknown ? 'There is no resort at this address. Search for it instead.' : resortError ? 'The resort list did not load. Reload to try again.' : snowError ? 'Snow data did not load. Resorts are shown without readings.' : `Snow data last updated ${new Date(snow!.generatedAt).toLocaleString()}`}
         </p>
       )}
-      {resort ? <ResortPanel resort={resort} /> : <Legend />}
+      {resort ? <ResortPanel resort={resort} /> : <><Legend />{mapOk && <SnowList />}</>}
     </main>
   );
 }

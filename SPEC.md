@@ -17,14 +17,14 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites. Installable app dropped |
+| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix, favorites, "Most new snow" list. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
 2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-5. **M5, on the branch:** ~~favorites~~ (done), then "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test, and a simple comparison of two resorts.
+5. **M5, on the branch:** ~~favorites~~, ~~"Most new snow" list~~ (done), then shake, falling snow, about page, accessibility and speed pass, end-to-end test, and a simple comparison of two resorts.
 6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
 7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
@@ -58,6 +58,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, decisions.** Updates run on this PC for now. The installable app is out. The stake gets a more realistic drawing.
 - **Dec 23, phone sheet fixed.** The blank area was real: the page behind the sheet was about 15,000 px tall, hidden but still scrollable, so a script could slide the whole app up. Wheel scrolling, tabbing and focus did not trigger it in Chromium, but other things that scroll to an item, such as find-in-page, might have. Now nothing outside the panel can scroll. Tabbing into a lowered sheet also opens it to half, so the focused link is visible.
 - **Dec 23, favorites.** A star button in the resort panel. Favorites are kept in this browser under the resort's stable key, and come first in the search box before you type. Search rows now also show how old each reading is.
+- **Dec 23, "Most new snow" list.** The top 20 for the chosen time window, everywhere or in one country or region. Every row has its source and age. Pointing at a row rings its dot in red. On a wide screen it sits at the right; on a phone it opens from a button in the legend.
 
 ---
 
@@ -100,6 +101,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - Hover (desktop) or first tap (mobile): name, region, 72 h total, source label. Click or second tap: fly in.
 - Window control: `24h | 48h | 72h | Next 3 days`. Recolors dots without refetching.
 - "Most new snow" list: top 20 for the selected window, filterable by country/region. Hovering a row highlights its dot.
+  - **[built]** Always open from 1,000 px wide. Below that a button in the legend opens it as the bottom sheet. Resorts with no reading are left out, and an empty list says whether there was no snow or no reading. A highlighted dot shows even when its tier is hidden at that zoom, but a resort on the far side of the globe stays out of sight.
 
 ### 2.2 Search
 - Opens with `/` or `Cmd/Ctrl+K`, or a tap on the search field.

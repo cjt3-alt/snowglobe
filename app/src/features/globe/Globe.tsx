@@ -4,7 +4,7 @@ import { loadGeo, warm } from '../../lib/data.ts';
 import { openResort } from '../../router.ts';
 import { globeRadius, startRotation } from '../../map/camera.ts';
 import { createMap } from '../../map/createMap.ts';
-import { addDots, DOTS, setWindow, showDots, toGeoJSON } from '../../map/dots.ts';
+import { addDots, DOTS, highlight, setWindow, showDots, toGeoJSON } from '../../map/dots.ts';
 import { createFlight } from '../../map/flight.ts';
 import { addResortLayers, setResortGeo } from '../../map/resort.ts';
 import { useStore } from '../../store.ts';
@@ -38,12 +38,8 @@ export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
     map.on('move', placeRim);
     map.on('resize', placeRim);
 
-    let hoverId: number | null = null;
     const hover = (id: number | null) => {
-      if (id === hoverId) return;
-      if (hoverId !== null) map.setFeatureState({ source: 'resorts', id: hoverId }, { hover: false });
-      if (id !== null) map.setFeatureState({ source: 'resorts', id }, { hover: true });
-      hoverId = id;
+      if (id === useStore.getState().hovered) return;
       map.getCanvas().style.cursor = id === null ? '' : 'pointer';
       useStore.setState({ hovered: id });
       const r = id === null ? null : useStore.getState().resorts?.[id];
@@ -63,7 +59,7 @@ export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
     const touch = matchMedia('(hover: none)').matches;
     if (!touch) map.on('mousemove', (e) => hover(pick(e, 3)));
     map.on('click', (e) => {
-      const id = pick(e, touch ? 14 : 4), again = id !== null && id === hoverId;
+      const id = pick(e, touch ? 14 : 4), again = id !== null && id === useStore.getState().hovered;
       hover(id);
       const r = id === null ? null : useStore.getState().resorts?.[id];
       if (r && (!touch || again)) { hover(null); openResort(r.slug); }
@@ -101,6 +97,8 @@ export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
     const unsub = useStore.subscribe((s, p) => {
       if (s.resorts !== p.resorts || s.snow !== p.snow || s.snowError !== p.snowError) sync();
       if (s.slug !== p.slug) route();
+      // From the map or from the snow list.
+      if (s.hovered !== p.hovered) highlight(map, s.hovered);
       if (s.window !== p.window && map.getLayer(DOTS)) setWindow(map, s.window);
     });
     const stop = startRotation(map);

@@ -1,24 +1,19 @@
 import { NO_DATA, STEPS, WINDOWS } from '../../lib/scale.ts';
 import { ago } from '../../lib/format.ts';
 import { useStore } from '../../store.ts';
+import { Windows } from './Windows.tsx';
 
 export function Legend() {
   const { window: win, units, snow, setUnits } = useStore();
   const unit = units === 'imperial' ? 'inches' : 'cm';
   return (
     <section className="legend" aria-label="Map controls and legend">
-      <div className="windows" role="radiogroup" aria-label="Time window">
-        {WINDOWS.map((w) => (
-          <label key={w.id}>
-            <input type="radio" name="window" checked={win === w.id} onChange={() => useStore.setState({ window: w.id })} />
-            <span>{w.label}</span>
-          </label>
-        ))}
-      </div>
+      <Windows />
       <div className="legend-title">
         <h2>{WINDOWS.find((w) => w.id === win)!.long}</h2>
         <button type="button" onClick={() => setUnits(units === 'imperial' ? 'metric' : 'imperial')} aria-label={`Showing ${unit}. Switch to ${units === 'imperial' ? 'cm' : 'inches'}`}>{unit}</button>
       </div>
+      <button type="button" id="open-list" onClick={() => useStore.setState({ listOpen: true })}>{win === 'next72' ? 'Most snow on the way' : 'Most new snow'}: see the list</button>
       <ol>
         {STEPS.map((s) => <li key={s.from}><i style={{ background: s.color }} />{s[units]}</li>)}
         <li><i style={{ boxShadow: `inset 0 0 0 1.5px ${NO_DATA}` }} />No data</li>

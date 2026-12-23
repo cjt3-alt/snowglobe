@@ -107,6 +107,22 @@ h1 a { text-decoration: none; }
 h1 { font-size: 36px; line-height: 1; font-weight: 750; }
 
 .legend { position: absolute; left: 24px; bottom: 24px; width: 304px; padding: 16px; background: var(--snow); border-radius: 6px; box-shadow: 0 2px 10px rgb(36 64 90 / .22); }
+#open-list { display: none; }
+@media (max-width: 999px) { #open-list { display: block; width: 100%; min-height: 44px; margin: 0 0 8px; padding: 0 12px; border: 1px solid var(--spruce); border-radius: 5px; text-decoration: none; font-weight: 650; } }
+.list { position: absolute; top: 24px; right: 24px; width: 320px; max-height: calc(100% - 72px); display: flex; flex-direction: column; padding: 16px 0 0; background: var(--snow); border-radius: 6px; box-shadow: 0 2px 10px rgb(36 64 90 / .22); }
+.list > :not(ol) { margin-inline: 16px; }
+.list > p { margin-block: 0; }
+.list h2 { font-size: 24px; line-height: 1.2; font-weight: 750; }
+.list .top { overflow: auto; padding: 0 16px; }
+.top, .panel .top { list-style: none; margin-top: 12px; margin-bottom: 0; }
+.panel .top { padding: 0; }
+.top a { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; margin: 0 -8px; padding: 9px 8px; border-top: 1px solid rgb(169 191 206 / .5); text-decoration: none; outline-offset: -3px; }
+.top a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.top a > strong, .top a > b { font: 650 18px/1.25 var(--sign); }
+.top a > .where, .top a > .source { grid-column: 1 / -1; }
+.area { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px; }
+.area select { min-width: 0; min-height: 44px; font: 15px var(--text); color: var(--ink); background: var(--snow); border: 1px solid var(--spruce); border-radius: 5px; padding: 0 8px; }
+.panel .windows { margin-top: 10px; }
 .windows { display: grid; grid-template-columns: 1fr 1fr 1fr 1.9fr; border: 1px solid var(--spruce); border-radius: 5px; overflow: hidden; }
 .windows label { position: relative; cursor: pointer; }
 .windows label + label { border-left: 1px solid var(--spruce); }

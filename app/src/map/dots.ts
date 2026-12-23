@@ -40,18 +40,23 @@ export function addDots(map: Map, data: GeoJSON.FeatureCollection, w: SnowWindow
     layout: { 'circle-sort-key': order(w) },
     paint: {
       'circle-color': color(w), 'circle-radius': radius,
-      'circle-stroke-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#C8321F', stroke(w)],
-      'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.5, 1],
+      'circle-stroke-color': stroke(w),
+      'circle-stroke-width': 1,
       'circle-opacity': 0, 'circle-stroke-opacity': 0,
       'circle-opacity-transition': { duration: 500 }, 'circle-stroke-opacity-transition': { duration: 500 },
       'circle-color-transition': { duration: 0 },
       'circle-pitch-alignment': 'viewport',
     },
   }, 'countries');
+  // The pointed-at resort, drawn even when its size keeps it off the globe at this zoom.
+  map.addLayer({ id: HOT, type: 'circle', source: 'resorts', filter: ONLY(-1), maxzoom: 11, paint: { 'circle-color': color(w), 'circle-radius': radius, 'circle-stroke-color': '#C8321F', 'circle-stroke-width': 2.5, 'circle-pitch-alignment': 'viewport' } }, 'countries');
 }
+const HOT = 'resort-hot', ONLY = (id: number): FilterSpecification => ['==', ['id'], id];
+export const highlight = (map: Map, id: number | null) => { if (map.getLayer(HOT)) map.setFilter(HOT, ONLY(id ?? -1)); };
 export function setWindow(map: Map, w: SnowWindow) {
   map.setPaintProperty(DOTS, 'circle-color', color(w));
-  map.setPaintProperty(DOTS, 'circle-stroke-color', ['case', ['boolean', ['feature-state', 'hover'], false], '#C8321F', stroke(w)]);
+  map.setPaintProperty(HOT, 'circle-color', color(w));
+  map.setPaintProperty(DOTS, 'circle-stroke-color', stroke(w));
   map.setLayoutProperty(DOTS, 'circle-sort-key', order(w));
 }
 export function showDots(map: Map, data: GeoJSON.FeatureCollection) {
