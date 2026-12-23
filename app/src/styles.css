@@ -46,10 +46,9 @@ h1 a { text-decoration: none; }
 .panel p { margin: 4px 0; }
 @media (min-width: 700px) { .has-panel .maplibregl-ctrl-bottom-right { right: 400px; } }
 .back { font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.hero { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
-.hero strong { font: 750 64px/1 var(--sign); flex: none; }
-.hero strong:has(+ span) { max-width: 60%; }
-.hero > span { display: grid; font-weight: 650; }
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 16px; }
+.hero strong { font: 750 64px/1 var(--sign); flex: none; white-space: nowrap; }
+.hero > span { flex: 1 1 100px; display: grid; font-weight: 650; }
 .hero .source { font-weight: 400; }
 .stake { display: block; width: 100%; height: auto; margin: 12px 0 4px; }
 .stake text { font: 13px var(--text); fill: var(--ink); font-variant-numeric: tabular-nums; }

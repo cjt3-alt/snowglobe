@@ -15,7 +15,7 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M0 Data | Done |
 | M1 Globe | Done, not yet tried on a real phone |
 | M2 Search and flight | Done, not yet tried on a real phone |
-| M3 Snow panel | Done. Stake redrawn and approved by the owner 2026-12-23 (7.4) |
+| M3 Snow panel | Done. Stake redrawn 2026-12-23; the taller ground stake waits for the owner's look (7.4) |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
 | M5 Finish | Not started. Installable app dropped |
 
@@ -50,6 +50,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, M4.** Hourly Windows task that refreshes only what is due, counts every weather call, keeps the last good data on failure and catches up after sleep. The first live run found that Scandinavian forecasts have no freezing level, which is now handled. 65 tests pass.
 - **Dec 23, decisions.** Updates run on this PC for now. The installable app is out. The stake gets a more realistic drawing.
 - **Dec 23, stake redesign.** Two drawings now: a storm table where only new snow is known, and a tall ground stake where a sensor gives the depth. Numbers are painted on the board, and the snow has a cut side showing the last three days. Checked in inches and cm at desktop and phone width. 71 tests pass.
+- **Dec 23, taller ground stake.** More board above the snow, and a cutaway down to the ground. Also fixed: a depth like "127 cm" broke onto two lines above the stake. The storm table is unchanged. 72 tests pass.
 
 ---
 
@@ -482,12 +483,13 @@ Give every dot a 1 px `--snow` outline. Always show the legend. Check the steps 
 
 ### 7.4 Signature element: the snow stake
 
-**Status: redrawn and approved by the owner 2026-12-23 [built].** The idea stayed, and so did the numbers and side labels. The brief below is kept for reference.
+**Status: redrawn 2026-12-23 [built]. The ground stake was then made taller with a cutaway, which the owner asked for and has yet to look at.** The idea stayed, and so did the numbers and side labels. The brief below is kept for reference.
 
 **How it was built** (`app/src/components/SnowStake.tsx`, scales in `app/src/lib/stake.ts`)
-- The number painted in a block belongs to the mark at the top of that block. A number the snow would partly cover is left off, because half a digit can be misread.
-- The scale always leaves at least one whole block above the snow. Ground stakes use finer marks, so Alta's 50 in stands on a 72 in stake marked every 6 in (200 cm, every 20, in metric).
-- The snow line is level across the face of the stake, exactly at the reading. Tests read the number back off the drawing in both units, for both stakes. Drifts stay within 5 units of the 270-unit-high picture, and off to the sides.
+- The number painted in a block belongs to the mark at the top of that block. On the storm table a number the snow would partly cover is left off, because half a digit can be misread.
+- **Ground stake cutaway:** the snow in front of the board is cut away like a pit wall, so the board can be read down to the soil. The buried part is tinted, with a white lip at the snow line. A number always sits whole, on the same side of the snow line as its mark; if there is no room for that, it is left off.
+- The scale always leaves at least one whole block above the snow. On the ground the snow never passes about two thirds of the board, so Alta's 50 in stands on a 96 in stake numbered every 12 in, with a tick every 2 (200 cm, every 20, in metric).
+- The snow line is level across the face of the stake, exactly at the reading. Tests read the number back off the drawing in both units, for both stakes. Drifts stay within 5 units of the picture, which is 390 units high for the ground stake and 270 for the table, and off to the sides.
 - The picture takes the left side with the three days labeled beside it. When depth and new snow come from different sources, there are no layers or side labels, the picture fills the width, and the panel gives the new snow as text with its source.
 - A small timber sign on the storm table says "Last 72 hours". If only the 72 h total is known, the table shows one layer labeled "Last 72 h".
 

@@ -10,16 +10,17 @@ const SCALES: Record<StakeType, Record<Units, [number, number, number][]>> = {
     metric: [[30, 5, 1], [60, 10, 5], [100, 20, 5], [150, 25, 5], [240, 40, 20], [400, 50, 25]],
   },
   ground: {
-    imperial: [[24, 4, 1], [36, 4, 2], [48, 6, 2], [72, 6, 2], [96, 12, 4], [144, 12, 4], [240, 20, 10], [360, 30, 15]],
+    imperial: [[24, 4, 1], [36, 4, 2], [48, 6, 2], [72, 6, 2], [96, 12, 2], [120, 12, 4], [168, 12, 6], [240, 20, 10], [360, 30, 15]],
     metric: [[60, 10, 2], [100, 10, 5], [150, 25, 5], [200, 20, 10], [300, 25, 12.5], [400, 50, 10], [600, 50, 25], [900, 100, 50]],
   },
 };
 
-/** The smallest round scale that leaves at least one whole painted block showing above the snow. */
+/** The smallest round scale that leaves a whole painted block above the snow, and on the ground a good third of the board. */
 export function stakeScale(topCm: number, units: Units, type: StakeType): StakeScale {
-  const toUnit = (cm: number) => (units === 'imperial' ? cmToIn(cm) : cm), top = toUnit(topCm), list = SCALES[type][units];
-  let [max, step, tick] = list.find(([m, s]) => top <= m - s) ?? list.at(-1)!;
-  while (top > max - step) { max *= 2; step *= 2; tick *= 2; }
+  const toUnit = (cm: number) => (units === 'imperial' ? cmToIn(cm) : cm), top = toUnit(topCm), list = SCALES[type][units], room = type === 'ground' ? 0.68 : 1;
+  const fits = (m: number, s: number) => top <= m - s && top <= m * room;
+  let [max, step, tick] = list.find(([m, s]) => fits(m, s)) ?? list.at(-1)!;
+  while (!fits(max, step)) { max *= 2; step *= 2; tick *= 2; }
   const every = (n: number) => Array.from({ length: Math.round(max / n) }, (_, i) => (i + 1) * n);
   return { max, step, marks: every(step), ticks: every(tick).filter((t) => t % step !== 0), toUnit };
 }

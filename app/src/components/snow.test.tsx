@@ -66,8 +66,20 @@ it.each(['imperial', 'metric'] as const)('lines the snow up with the painted sca
     }
   }
 });
+it('paints ground numbers down to the soil, whole, and never on the wrong side of the snow line', () => {
+  for (const units of ['imperial', 'metric'] as const) for (let cm = 1; cm < 900; cm += 3) {
+    const html = renderToStaticMarkup(<SnowStake snow={snow('station', cm)} units={units} />), { max, step, toUnit } = stakeScale(cm, units, 'ground');
+    const numbers = [...html.matchAll(/y="([\d.]+)" data-number="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+    const at = Number(html.match(/class="snow-line" d="[^"]*? ([\d.]+)H/)![1]);
+    expect(numbers.length).toBeGreaterThanOrEqual(max / step - 1);
+    for (const [foot, value] of numbers) {
+      if (value > toUnit(cm)) expect(foot).toBeLessThan(at);
+      else expect(foot - 10).toBeGreaterThan(at);
+    }
+  }
+});
 it('picks round marks for each unit, with a whole block above the snow', () => {
-  expect(stakeScale(127, 'imperial', 'ground')).toMatchObject({ max: 72, step: 6 });
+  expect(stakeScale(127, 'imperial', 'ground')).toMatchObject({ max: 96, step: 12 });
   expect(stakeScale(127, 'metric', 'ground')).toMatchObject({ max: 200, step: 20 });
   expect(stakeScale(6.93, 'imperial', 'storm')).toMatchObject({ max: 12, marks: [2, 4, 6, 8, 10, 12], ticks: [1, 3, 5, 7, 9, 11] });
   expect(stakeScale(6.93, 'metric', 'storm')).toMatchObject({ max: 30, step: 5 });
@@ -75,6 +87,7 @@ it('picks round marks for each unit, with a whole block above the snow', () => {
     const s = stakeScale(cm, units, type);
     expect(s.max - s.toUnit(cm)).toBeGreaterThanOrEqual(s.step);
     expect(s.max % s.step).toBe(0);
+    if (type === 'ground') expect(s.toUnit(cm) / s.max).toBeLessThanOrEqual(0.68);
   }
 });
 it('keeps labels apart and in bounds', () => {
