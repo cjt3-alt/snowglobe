@@ -51,7 +51,7 @@ function Pair({ a, b }: { a: ResortIndex; b: ResortIndex }) {
         <Row sides={sides} title={title} cell={(s) => {
           if (s.snow === undefined) return 'Loading…';
           const r = s.snow && get(s.snow);
-          return r && r.value !== null ? <><b>{show(r.value, units)}</b><SourceLabel reading={r} /></> : <span className="none">{none}</span>;
+          return r && r.value !== null ? <><b>{show(r.value, units)}</b><SourceLabel reading={r} station={s.detail?.station} /></> : <span className="none">{none}</span>;
         }} />
         {mixed && <p className="note">One is {KIND[x.kind]} and the other {KIND[y.kind]}, so a difference may come from the method and not the snow.</p>}
       </>

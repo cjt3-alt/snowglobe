@@ -25,7 +25,7 @@ test('search "alta", read its new snow, depth and source, go back to the globe',
   const panel = page.getByRole('complementary', { name: 'Alta Ski Area' });
   await expect(panel.getByRole('heading', { name: 'Alta Ski Area' })).toBeFocused();
   // New snow leads, depth comes second, and each has its own source and age.
-  const hero = panel.locator('.hero'), second = panel.locator('.second'), source = /^Station · SNOTEL 1308 Atwater · .+ ago$/;
+  const hero = panel.locator('.hero'), second = panel.locator('.second'), source = /^Atwater station, 0\.9 mi away · .+ ago$/;
   await expect(panel.locator('.answer')).toContainText('16 in of new snow in 3 days.');
   await expect(hero.locator('strong')).toHaveText('16 in');
   await expect(hero.locator('.source')).toHaveText(source);
@@ -63,7 +63,7 @@ test('two resorts side by side, each number with its own source', async ({ page 
   await expect(page).toHaveURL(/\/compare\/alta-ski-area-us-ut\/st-anton/);
   await expect(page.getByRole('heading', { name: 'Compare two resorts' })).toBeFocused();
   const depth = page.locator('.compare section', { hasText: 'Snow depth' }).getByRole('listitem');
-  await expect(depth.nth(0)).toContainText(/50 in\s*Station · SNOTEL 1308 Atwater/);
+  await expect(depth.nth(0)).toContainText(/50 in\s*Atwater station, 0\.9 mi away/);
   await expect(depth.nth(1)).toContainText('No reliable snow depth here');
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/r\/alta-ski-area-us-ut$/);

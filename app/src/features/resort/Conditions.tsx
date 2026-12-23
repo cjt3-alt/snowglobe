@@ -12,7 +12,7 @@ export function Conditions({ detail, resort, units }: { detail: ResortDetail; re
   const { mid, summit } = detail, places = [...(summit ? [{ name: 'Summit', c: summit }] : []), { name: 'Mid-mountain', c: mid }];
   const level = mid.freezingM;
   const where = level === null ? 'No reading for the freezing level.'
-    : level <= 0 ? 'Freezing level is at or below sea level, so the whole mountain is below freezing.'
+    : level <= 0 ? 'The whole mountain is below freezing.'
     : `Freezing level ${formatElevation(level, units)}, ${level > resort.maxM ? 'above the summit' : level < resort.minM ? 'below the lowest lift' : 'partway up the mountain'}.`;
   return (
     <>

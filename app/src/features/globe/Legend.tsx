@@ -26,9 +26,9 @@ export function Legend() {
         <li><i style={{ boxShadow: `inset 0 0 0 1.5px ${NO_DATA}` }} />No data</li>
       </ol>
       <p>
-        Bigger dot, more lifts. Mostly model estimates.{' '}
-        <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>; stations USDA NRCS SNOTEL.
-        {snow && <> Updated {ago(snow.generatedAt)}.</>} Informational only. Not for avalanche or safety decisions. <AboutLink>About these numbers</AboutLink>
+        <span className="wide">Bigger dot, more lifts. </span>Mostly model estimates.{' '}
+        <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a><span className="wide">; stations USDA NRCS SNOTEL</span>.
+        {snow && <> Updated {ago(snow.generatedAt)}.</>} <span className="wide">Informational only. </span>Not for avalanche or safety decisions. <AboutLink>About these numbers</AboutLink>
       </p>
     </section>
   );

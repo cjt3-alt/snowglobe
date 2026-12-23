@@ -44,11 +44,11 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
           <p className="answer">{pastSentence(s, units)}{detail && <> {nextSentence(detail.forecast.days, localDate(detail.tz), units)}</>}</p>
           {detail && <p className="source">{s.new72.kind === 'modeled' ? <><b>Modeled</b> past and forecast</> : <><b>{s.new72.kind === 'station' ? 'Station' : 'Reported'}</b> past, <b>Modeled</b> forecast</>} · Open-Meteo · {ago(detail.forecast.observedAt)}</p>}
           <div className="hero">
-            {news ? <><strong>{formatSnowfall(s.new72.value, units)}</strong><span>New snow, last 72 hours<SourceLabel reading={s.new72} /></span></>
-              : <><strong>{depthText}</strong><span>{depthName}<SourceLabel reading={s.depth} /></span></>}
+            {news ? <><strong>{formatSnowfall(s.new72.value, units)}</strong><span>New snow, last 72 hours<SourceLabel reading={s.new72} station={detail?.station} /></span></>
+              : <><strong>{depthText}</strong><span>{depthName}<SourceLabel reading={s.depth} station={detail?.station} /></span></>}
           </div>
-          {depth !== null && <p className="second">{news ? <><b>{depthText}</b> {depthName.toLowerCase()} <SourceLabel reading={s.depth} /></>
-            : <><b>{formatSnowfall(s.new72.value, units)}</b> of new snow in the last 72 hours <SourceLabel reading={s.new72} /></>}</p>}
+          {depth !== null && <p className="second">{news ? <><b>{depthText}</b> {depthName.toLowerCase()} <SourceLabel reading={s.depth} station={detail?.station} /></>
+            : <><b>{formatSnowfall(s.new72.value, units)}</b> of new snow in the last 72 hours <SourceLabel reading={s.new72} station={detail?.station} /></>}</p>}
           <SnowStake key={resort.slug} snow={s} units={units} />
           <p className="note">
             {depth === null && 'No sensor near this resort, so there is no reliable snow depth. '}
@@ -90,7 +90,7 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
         </Fold>
         <Fold title="Sources" brief="Where each number comes from, and how old it is">
           <ul className="sources">
-            {detail?.station && s && s.depth.kind === 'station' && <li><b>{detail.station.name} station</b>, {formatElevation(detail.station.elevationM, units)}, {formatDistance(detail.station.distanceKm, units)} away. USDA NRCS SNOTEL, read {ago(s.depth.observedAt)}.</li>}
+            {detail?.station && s && s.depth.kind === 'station' && <li><b>{detail.station.name} station</b>, {formatElevation(detail.station.elevationM, units)}, {formatDistance(detail.station.distanceKm, units)} away. USDA NRCS {s.depth.sourceName}, read {ago(s.depth.observedAt)}.</li>}
             {detail && <li><b><a href="https://open-meteo.com/">Open-Meteo</a></b> weather model, for {formatElevation(detail.forecast.elevationM, units)}. Read {ago(detail.forecast.observedAt)}.</li>}
             <li><b>OpenSkiMap</b> runs, lifts and elevations, from OpenStreetMap and Skimap.org.</li>
             <li><AboutLink>What Reported, Station and Modeled mean</AboutLink></li>

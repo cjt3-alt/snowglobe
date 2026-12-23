@@ -1,8 +1,10 @@
+/* Digits come from National Park everywhere, because the zero in Atkinson has a slash that looks technical at small sizes. */
+@font-face { font-family: 'Plain Digits'; src: url('@fontsource-variable/national-park/files/national-park-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+30-39; }
 :root {
   color-scheme: light;
   --sky: #C6D8E3; --snow: #F6F9FA; --shade: #A9BFCE; --spruce: #24403A; --ink: #12222B; --patrol: #C8321F;
   --sign: 'National Park Variable', 'Trebuchet MS', sans-serif;
-  --text: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
+  --text: 'Plain Digits', 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body, #root, main { height: 100%; margin: 0; }
@@ -91,7 +93,8 @@ h1 a { text-decoration: none; }
 .strip li { position: relative; display: grid; justify-items: center; }
 .strip li b { font: 650 15px/1.3 var(--sign); }
 .strip li i { width: 70%; border-bottom: 1px solid var(--spruce); box-sizing: content-box; }
-.strip li > span:last-child { font-size: 13px; margin-top: 4px; white-space: nowrap; }
+.strip li > span:last-child { font-size: 13px; line-height: 1.25; margin-top: 4px; min-height: 2.5em; text-align: center; white-space: nowrap; }
+.strip .past li > span:last-child { white-space: normal; max-width: 50px; }
 .past { padding-right: 4px !important; }
 .past i { background: #1F66A8; }
 .next { border-left: 2px solid var(--patrol); padding-left: 4px !important; }
@@ -233,6 +236,7 @@ h1 { font-size: 36px; line-height: 1; font-weight: 750; }
   .legend li { gap: 5px; white-space: nowrap; }
   .legend i { width: 12px; height: 12px; }
   .legend p { margin-top: 8px; }
+  .legend .wide { display: none; }
   .banner { top: 116px; }
   .plain { padding: 72px 16px 300px; }
   .maplibregl-ctrl-bottom-right { bottom: auto; top: 8px; }
