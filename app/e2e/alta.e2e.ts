@@ -15,7 +15,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-test('search "alta", read its depth and source, go back to the globe', async ({ page }) => {
+test('search "alta", read its new snow, depth and source, go back to the globe', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: /Search resorts/ }).fill('alta');
   await expect(page.getByRole('option').first()).toContainText('Alta Ski Area');
@@ -24,10 +24,19 @@ test('search "alta", read its depth and source, go back to the globe', async ({ 
   await expect(page).toHaveURL(/\/r\/alta-ski-area-us-ut$/);
   const panel = page.getByRole('complementary', { name: 'Alta Ski Area' });
   await expect(panel.getByRole('heading', { name: 'Alta Ski Area' })).toBeFocused();
-  const depth = panel.locator('.hero');
-  await expect(depth.locator('strong')).toHaveText('50 in');
-  await expect(depth).toContainText('Snow depth');
-  await expect(depth.locator('.source')).toHaveText(/^Station · SNOTEL 1308 Atwater · .+ ago$/);
+  // New snow leads, depth comes second, and each has its own source and age.
+  const hero = panel.locator('.hero'), second = panel.locator('.second'), source = /^Station · SNOTEL 1308 Atwater · .+ ago$/;
+  await expect(panel.locator('.answer')).toContainText('16 in of new snow in 3 days.');
+  await expect(hero.locator('strong')).toHaveText('16 in');
+  await expect(hero.locator('.source')).toHaveText(source);
+  await expect(second).toContainText('50 in snow depth');
+  await expect(second.locator('.source')).toHaveText(source);
+
+  // The details are folded, and open from the keyboard.
+  await expect(panel.locator('.conditions')).toBeHidden();
+  await panel.locator('summary', { hasText: 'On the mountain now' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(panel.locator('.conditions')).toBeVisible();
 
   await page.goBack();
   await expect(page).toHaveURL('/');
@@ -74,6 +83,7 @@ test('nothing can scroll the page away from under the panel', async ({ page }) =
   // Only once landed: by then the glass rim is thousands of pixels wide, which is what made the page scrollable.
   await expect.poll(() => page.locator('.globe-rim').evaluate((e) => (e as HTMLElement).offsetWidth), { timeout: 15_000 }).toBeGreaterThan(5000);
   const slid = await page.evaluate(() => {
+    for (const d of document.querySelectorAll('details')) d.open = true;
     const boxes = ['html', 'body', 'main', '.globe', '.panel'].map((q) => document.querySelector(q)!), most = boxes.map(() => 0);
     for (const e of document.querySelectorAll('.stake, .sources, .panel .sr')) for (const block of ['start', 'center', 'end'] as const) {
       e.scrollIntoView({ block });

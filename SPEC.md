@@ -77,6 +77,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, compare two resorts.** "Compare" beside the local time in a resort panel, then pick the second one. Same numbers, side by side, each with its source and age.
 - **Dec 23, stake redesign.** Two drawings now: a storm table where only new snow is known, and a tall ground stake where a sensor gives the depth. Numbers are painted on the board, and the snow has a cut side showing the last three days. Checked in inches and cm at desktop and phone width. 71 tests pass.
 - **Dec 23, taller ground stake.** More board above the snow, and a cutaway down to the ground. Also fixed: a depth like "127 cm" broke onto two lines above the stake. The storm table is unchanged. 72 tests pass.
+- **Dec 23, first screen (proposals B1, A2 and B5).** The resort panel opens with a one-sentence answer, new snow leads when there is some, and conditions, mountain facts and sources are folded below. See 2.3. On the branch `claude/gifted-hypatia-1goi3c`, on top of M5, waiting for the owner's look.
 
 ---
 
@@ -136,12 +137,15 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 
 **Snow panel, top to bottom**
 1. Name, region, local time, favorite button **[built]**: beside "Back to the globe", so it stays in reach when the phone sheet is lowered.
-2. **Snow stake** (section 7.4): depth plus 24/48/72 h, each with its source label.
-3. Past 3 days and next 7 days as one continuous bar strip, with "now" marked. Past solid, forecast hatched.
-4. Summit and mid-mountain conditions: temperature, wind, gusts, freezing level against the resort's own elevation range.
-5. Mountain facts: vertical, summit and low elevation, lift count, run kilometers by difficulty.
+2. **The answer, in one sentence**, built only from the numbers: "16 in of new snow in 3 days. No snow until Friday, then about 6 in by Sunday." The line under it says which part is sensor and which is modeled. It says "no snow" and not "dry", because the forecast files hold no rain. A day counts as snowy from 1 cm; below that it is "little or no snow". It stops at the first day with no forecast (`app/src/lib/answer.ts`) **[built]**.
+3. **The big number.** With 1 in (2.54 cm) or more in 72 h, new snow leads and depth is second. Otherwise depth leads. Where there is no depth, new snow always leads. Each has its own source label **[built]**.
+4. **Snow stake** (section 7.4): depth plus 24/48/72 h.
+5. Past 3 days and next 7 days as one continuous bar strip, with "now" marked. Past solid, forecast hatched.
 6. Links: official website. Always include "Check the resort's own report before you travel."
-7. Sources, with the time each was updated.
+7. Folded, each with one line saying what is inside. "Snowing at the summit" stays visible there, because it explains the falling snow:
+   - Summit and mid-mountain conditions: temperature, wind, gusts, freezing level against the resort's own elevation range.
+   - Mountain facts: vertical, summit and low elevation, lift count, run kilometers by difficulty.
+   - Sources, with the time each was updated.
 
 ### 2.4 States to design
 - Loading: globe renders immediately from bundled data; dots fade in when snow data arrives.
@@ -699,7 +703,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ## 13. Proposals (2026-12-23, waiting for the owner)
 
-**A3 is approved and built. Nothing else here is.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
+**A3 is approved and built. A2, B1 and B5 are built on the branch `claude/gifted-hypatia-1goi3c` (see 2.3). Nothing else here is approved.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
 
 **What prompted it.** The owner's goal: "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort." The app today is strongest at "where in the world did it snow?". For someone following one mountain it has gaps:
 - It opens on a globe that is half empty ocean, and their mountain is a search away every time.
@@ -713,7 +717,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 | | Proposal | Why | Needs |
 |---|---|---|---|
 | **A1** ★ | **My mountain.** Mark one favorite as home. The app opens there, with the globe one tap away | Turns a search into a glance | Favorites (M5) |
-| **A2** ★ | **One-sentence answer** at the top, built only from the numbers: "16 in of new snow in 3 days. Dry until Friday, then about 6 in by Sunday." Forecast parts say they are modeled | The thing people came for, in two seconds | Nothing new |
+| **A2** ✓ | **One-sentence answer** at the top, built only from the numbers: "16 in of new snow in 3 days. Dry until Friday, then about 6 in by Sunday." Forecast parts say they are modeled | The thing people came for, in two seconds | Nothing new |
 | **A3** ✓ | **Keep history.** Built 2026-12-23, see 5.5 | A4 and A5, and a fair check of the forecast, depend on it | Done |
 | **A4** | **Since your last visit:** "+9 in since Sunday morning" | Real updates, without accounts | A3 |
 | **A5** | **Season chart:** depth and new snow by day, starting from the day we began recording | Shows whether the base is building | A3 |
@@ -727,11 +731,11 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 | | Proposal | Detail |
 |---|---|---|
-| **B1** ★ | **Lead with the news.** With 1 in or more of new snow in 72 h, that is the 64 px number and depth comes second. Otherwise depth leads | One rule, and the page changes with the weather |
+| **B1** ✓ | **Lead with the news.** With 1 in or more of new snow in 72 h, that is the 64 px number and depth comes second. Otherwise depth leads | One rule, and the page changes with the weather |
 | **B2** ★ | **Mountain light.** Tint sky, shadows and snow by the resort's local time: blue before dawn, gold at sunrise, clear at noon, pink alpenglow, moonlit night | The most beautiful change for the effort. Data colors and text contrast never change. No stars or neon (7.1) |
 | **B3** | **Weather in the scene.** Falling snow is already in 7.5. Add low cloud when overcast and blowing snow off ridges in strong wind, from the current reading only | The view itself tells you the conditions |
 | **B4** | **Fresh snow on the terrain.** The mountain whitens with new snow, and more ground shows when it is thin | Makes the number visible. Must read as an illustration, never as measured coverage |
-| **B5** ★ | **A panel that breathes.** Answer, stake and forecast first. Conditions, mountain facts and sources fold below, with more space and fewer rules. The source label by each number always stays visible | The first screen becomes one composed picture |
+| **B5** ✓ | **A panel that breathes.** Answer, stake and forecast first. Conditions, mountain facts and sources fold below, with more space and fewer rules. The source label by each number always stays visible | The first screen becomes one composed picture |
 | **B6** | **A better first view.** Tilt the globe to the hemisphere in season and frame the ski regions. Slow sunlight across it | Less empty Atlantic, more mountains |
 | **B7** | **Dots that glow softly where it is snowing now** | The globe feels alive. Off with reduced motion |
 | **B8** | **Signpost details.** Resort name on a routed wooden sign, difficulty signs like the real ones, and the stake from 7.4 in the same style | One family of objects from a real ski hill |
@@ -746,7 +750,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ### Suggested order
 1. ~~**A3**~~ Done 2026-12-23.
-2. **B1, A2 and B5** together with the new stake: they all redesign the same first screen.
+2. ~~**B1, A2 and B5**~~ Built 2026-12-23, waiting to merge after M5.
 3. **A1**, once favorites are merged.
 4. **A6**, then **B2**.
 
