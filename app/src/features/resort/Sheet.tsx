@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 
 const STOPS = ['peek', 'half', 'full'] as const;
 type Stop = (typeof STOPS)[number];
@@ -27,10 +27,12 @@ export function Sheet({ children, labelledBy }: { children: ReactNode; labelledB
     if (!from.current?.moved) setStop(stop === 'peek' ? 'half' : stop === 'half' ? 'full' : 'peek');
     from.current = null;
   };
+  // Tabbing into a link below the fold of a lowered sheet opens it, so the focused thing can be seen.
+  const focus = (e: FocusEvent) => { if (stop === 'peek' && e.target.matches(':focus-visible') && !e.target.matches('h2')) setStop('half'); };
   return (
     <aside className={`panel ${stop} ${drag === null ? '' : 'dragging'}`} aria-labelledby={labelledBy} style={drag === null ? undefined : ({ '--drag': `${drag}px` } as object)}>
       <button type="button" className="handle" aria-label={stop === 'full' ? 'Shrink panel' : 'Expand panel'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click} />
-      <div className="panel-body" ref={body}>{children}</div>
+      <div className="panel-body" ref={body} onFocus={focus}>{children}</div>
     </aside>
   );
 }

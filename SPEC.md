@@ -8,7 +8,7 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ## Start here (updated 2026-12-23, 12:50 AM)
 
-**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is not started.
+**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is in progress on the branch `claude/funny-archimedes-ih8ymt`, not yet reviewed or merged.
 
 | Milestone | Status |
 |---|---|
@@ -17,16 +17,22 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | Not started. Installable app dropped |
+| M5 Finish | In progress on a branch, for the owner to review. Done so far: phone sheet fix. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
 2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
-3. **Look at the phone sheet.** In one check a blank area showed below the panel after a script scrolled to the stake. The script may have caused it. Confirm that normal scrolling and tabbing cannot.
+3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
 5. **M5:** favorites (including the button left out of M3), "Most new snow" list, shake, falling snow, accessibility pass, about page.
 6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
 7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
+
+### Waiting for the owner
+Nothing yet.
+
+### Not tested in the cloud
+The cloud machine cannot load map tiles, has no graphics card and is not a phone. So terrain, water, borders, place names, smoothness and real touch need a look on the laptop and a phone.
 
 ### Running it
 Run these in the project folder. On the owner's laptop, its path is in their own copy of this file:
@@ -50,6 +56,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, M3.** Snow stake, past 3 days and next 7, conditions, freezing level, mountain facts, sources, draggable phone sheet. Compared with live resort pages: Mammoth and Niseko matched, St. Anton was far too low.
 - **Dec 23, M4.** Hourly Windows task that refreshes only what is due, counts every weather call, keeps the last good data on failure and catches up after sleep. The first live run found that Scandinavian forecasts have no freezing level, which is now handled. 65 tests pass.
 - **Dec 23, decisions.** Updates run on this PC for now. The installable app is out. The stake gets a more realistic drawing.
+- **Dec 23, phone sheet fixed.** The blank area was real: the page behind the sheet was about 15,000 px tall, hidden but still scrollable, so a script could slide the whole app up. Wheel scrolling, tabbing and focus did not trigger it in Chromium, but other things that scroll to an item, such as find-in-page, might have. Now nothing outside the panel can scroll. Tabbing into a lowered sheet also opens it to half, so the focused link is visible.
 
 ---
 
@@ -102,7 +109,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 ### 2.3 Resort (`/r/:slug`)
 - Camera flies from space to the mountain: about 3.5 s, ending near pitch 60, bearing facing the slope (see 6.4).
 - Runs drawn in the local difficulty colors, lifts as lines with end markers, names at close zoom.
-- Snow panel: right side on desktop (about 400 px), draggable bottom sheet on mobile (peek / half / full).
+- Snow panel: right side on desktop (about 400 px), draggable bottom sheet on mobile (peek / half / full). Only the panel's own content scrolls: the page uses `overflow: clip`, because `hidden` can still be scrolled by a script **[built]**.
 
 **Snow panel, top to bottom**
 1. Name, region, local time, favorite button.
