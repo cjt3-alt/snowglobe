@@ -15,18 +15,17 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M0 Data | Done |
 | M1 Globe | Done, not yet tried on a real phone |
 | M2 Search and flight | Done, not yet tried on a real phone |
-| M3 Snow panel | Done. Stake redrawn 2026-12-23 (7.4), waiting for the owner's opinion |
+| M3 Snow panel | Done. Stake redrawn and approved by the owner 2026-12-23 (7.4) |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
 | M5 Finish | Not started. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
-2. **Look at the new snow stakes (7.4)** next to the real photos and say what to change. St. Anton has the storm table, Alta the ground stake.
-3. **Look at the phone sheet.** In one check a blank area showed below the panel after a script scrolled to the stake. The script may have caused it. Confirm that normal scrolling and tabbing cannot.
-4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-5. **M5:** favorites (including the button left out of M3), "Most new snow" list, shake, falling snow, accessibility pass, about page.
-6. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
-7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
+2. **Look at the phone sheet.** In one check a blank area showed below the panel after a script scrolled to the stake. The script may have caused it. Confirm that normal scrolling and tabbing cannot.
+3. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
+4. **M5:** favorites (including the button left out of M3), "Most new snow" list, shake, falling snow, accessibility pass, about page.
+5. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
+6. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
 ### Running it
 Run these in the project folder. On the owner's laptop, its path is in their own copy of this file:
@@ -483,7 +482,7 @@ Give every dot a 1 px `--snow` outline. Always show the legend. Check the steps 
 
 ### 7.4 Signature element: the snow stake
 
-**Status: redrawn 2026-12-23 [built]. The owner has not yet compared it with the photos.** The idea stayed, and so did the numbers and side labels. The brief below is kept for reference.
+**Status: redrawn and approved by the owner 2026-12-23 [built].** The idea stayed, and so did the numbers and side labels. The brief below is kept for reference.
 
 **How it was built** (`app/src/components/SnowStake.tsx`, scales in `app/src/lib/stake.ts`)
 - The number painted in a block belongs to the mark at the top of that block. A number the snow would partly cover is left off, because half a digit can be misread.
@@ -649,4 +648,4 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ## Pick-up prompt for Claude Code
 
-> Read "Start here" and section 7.4 of this file. Run `npm run status` and tell me how the overnight updates went. Then show me the snow stakes at Alta and St. Anton (7.4) and ask what I would change.
+> Read "Start here" and section 7.4 of this file. Run `npm run status` and tell me how the overnight updates went. Then suggest which of the next steps to take first.
