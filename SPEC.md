@@ -6,9 +6,9 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ---
 
-## Start here (updated 2026-12-23, 12:50 AM)
+## Start here (updated 2026-12-23, afternoon)
 
-**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is built on the branch `claude/funny-archimedes-ih8ymt`, not yet reviewed or merged.
+**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is merged into `main` but not yet tried with live data or on a phone.
 
 | Milestone | Status |
 |---|---|
@@ -17,21 +17,20 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. Stake redrawn and merged 2026-12-23 (7.4) |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
-| M5 Finish | **Built on a branch, waiting for the owner's review.** It has: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test, side-by-side compare. Installable app dropped |
+| M5 Finish | **Built and merged 2026-12-23. Not yet tried with live data or on a phone.** It has: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test, side-by-side compare. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
 2. ~~Redesign the snow stake (7.4).~~ Done and merged into `main` 2026-12-23.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
-5. **Review M5** on the branch, on the laptop with live data: favorites, "Most new snow" list, shake, falling snow, about page and compare. See "Not tested in the cloud" below. Then decide whether to merge.
+5. **Try M5** on the laptop with live data: favorites, "Most new snow" list, shake, falling snow, about page and compare. See "Not tested in the cloud" below.
 6. **Choose from the proposals in section 13.**
 7. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
 8. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
 ### Waiting for the owner
 1. **Read the wording on the about page** before anything goes public, above all "Before you go" and the line that says our resort files are shared under the same open license (ODbL). It follows section 10, but it speaks in your name.
-2. **Merging M5.** The snow stake is already in `main`, and `main` has been brought into this branch, so it merges cleanly.
 
 ### Not tested in the cloud
 The cloud machine has no graphics card and is not a phone. Map tiles were blocked while this was built; the owner allowed them at the end, so the globe, the list highlight, shake and falling snow got one look over the real map. These still need the laptop and a phone:
@@ -77,7 +76,8 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, compare two resorts.** "Compare" beside the local time in a resort panel, then pick the second one. Same numbers, side by side, each with its source and age.
 - **Dec 23, stake redesign.** Two drawings now: a storm table where only new snow is known, and a tall ground stake where a sensor gives the depth. Numbers are painted on the board, and the snow has a cut side showing the last three days. Checked in inches and cm at desktop and phone width. 71 tests pass.
 - **Dec 23, taller ground stake.** More board above the snow, and a cutaway down to the ground. Also fixed: a depth like "127 cm" broke onto two lines above the stake. The storm table is unchanged. 72 tests pass.
-- **Dec 23, first screen (proposals B1, A2 and B5).** The resort panel opens with a one-sentence answer, new snow leads when there is some, and conditions, mountain facts and sources are folded below. See 2.3. On the branch `claude/gifted-hypatia-1goi3c`, on top of M5, waiting for the owner's look.
+- **Dec 23, first screen (proposals B1, A2 and B5).** The resort panel opens with a one-sentence answer, new snow leads when there is some, and conditions, mountain facts and sources are folded below. See 2.3. Merged into `main`.
+- **Dec 23, small fixes (section 13 C).** Clearer day labels, shorter station names, plainer freezing level, a plain zero and a shorter phone legend.
 
 ---
 
@@ -703,7 +703,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ## 13. Proposals (2026-12-23, waiting for the owner)
 
-**A3 is approved and built. A2, B1 and B5 are built on the branch `claude/gifted-hypatia-1goi3c` (see 2.3). Nothing else here is approved.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
+**A3 is approved and built. A2, B1 and B5 are built and merged (see 2.3), and section C is built. Nothing else here is approved.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
 
 **What prompted it.** The owner's goal: "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort." The app today is strongest at "where in the world did it snow?". For someone following one mountain it has gaps:
 - It opens on a globe that is half empty ocean, and their mountain is a search away every time.
@@ -742,15 +742,16 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 | **B9** | **Share card:** a picture of the mountain, stake, date and source | A nice thing to send friends. No resort logos |
 
 ### C. Small fixes seen while looking
-- Strip labels "72–48", "48–24", "24–0" run into each other and take working out. Use day names, or "3 days ago", "2 days ago", "Last 24 h".
-- "Freezing level is at or below sea level, so the whole mountain is below freezing" can be "The whole mountain is below freezing."
-- "Station · SNOTEL 1308 Atwater" can be "Atwater sensor, 0.9 mi away", with the full name under Sources.
-- The zero with a slash through it looks technical in small figures. Try the font's plain zero, or National Park for data.
-- On phones the disclaimer takes more room than the legend. Shorten it and link to the about page.
+**All built 2026-12-23, on the branch `claude/gifted-hypatia-1goi3c`:**
+- The strip says "3 days ago", "2 days ago", "Last 24 h". These are 24-hour blocks counted back from now, so day names would be wrong.
+- "The whole mountain is below freezing."
+- "Atwater station, 0.9 mi away". It says "station" and not "sensor", to match the Station label and the example in section 3. The globe and the list leave out the distance, because it is only in the resort's own file. The full name, "SNOTEL 1308 Atwater", is under Sources.
+- Digits come from National Park everywhere. Atkinson Hyperlegible Next has no plain zero.
+- The phone legend's small print is shorter and links to the about page.
 
 ### Suggested order
 1. ~~**A3**~~ Done 2026-12-23.
-2. ~~**B1, A2 and B5**~~ Built 2026-12-23, waiting to merge after M5.
+2. ~~**B1, A2 and B5**~~ Done 2026-12-23.
 3. **A1**, once favorites are merged.
 4. **A6**, then **B2**.
 

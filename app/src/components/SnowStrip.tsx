@@ -13,7 +13,7 @@ export function SnowStrip({ detail, units }: { detail: ResortDetail; units: Unit
   const { summary, forecast, tz } = detail, b = snowBands(summary);
   const today = localDate(tz);
   const day = (d: string, weekday: 'short' | 'long') => (d === today ? 'Today' : new Intl.DateTimeFormat('en-US', { weekday, timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)));
-  const past = [{ label: '72–48', long: '72 to 48 hours ago', cm: b?.to72 ?? null }, { label: '48–24', long: '48 to 24 hours ago', cm: b?.to48 ?? null }, { label: '24–0', long: 'Last 24 hours', cm: b?.last24 ?? null }];
+  const past = [{ label: '3 days ago', long: '72 to 48 hours ago', cm: b?.to72 ?? null }, { label: '2 days ago', long: '48 to 24 hours ago', cm: b?.to48 ?? null }, { label: 'Last 24\u00a0h', long: 'Last 24 hours', cm: b?.last24 ?? null }];
   const next = forecast.days.filter((d) => d.date >= today).map((d) => ({ label: day(d.date, 'short'), long: d.date === today ? 'Rest of today' : day(d.date, 'long'), cm: d.cm }));
   const top = Math.max(units === 'imperial' ? 15 : 20, ...[...past, ...next].map((x) => x.cm ?? 0));
   const bars = (list: typeof past, kind: string) => (
@@ -30,7 +30,7 @@ export function SnowStrip({ detail, units }: { detail: ResortDetail; units: Unit
   );
   return (
     <div className="strip" style={{ gridTemplateColumns: `${past.length * 1.45}fr ${next.length}fr` }}>
-      <p>Hours ago</p><p>Forecast</p>
+      <p>Past</p><p>Forecast</p>
       {bars(past, 'past')}
       {bars(next, 'next')}
       <em>Now</em>
