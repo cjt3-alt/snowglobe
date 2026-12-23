@@ -15,13 +15,13 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M0 Data | Done |
 | M1 Globe | Done, not yet tried on a real phone |
 | M2 Search and flight | Done, not yet tried on a real phone |
-| M3 Snow panel | Done. **The stake drawing needs a redesign (7.4)** |
+| M3 Snow panel | Done. Stake redrawn and merged 2026-12-23 (7.4) |
 | M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
 | M5 Finish | **Built on a branch, waiting for the owner's review.** It has: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test, side-by-side compare. Installable app dropped |
 
 ### Next steps, in order
 1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
-2. **Redesign the snow stake (7.4).** Start with the storm table, since most resorts use it, then the ground stake.
+2. ~~Redesign the snow stake (7.4).~~ Done and merged into `main` 2026-12-23.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
 5. **Review M5** on the branch, on the laptop with live data: favorites, "Most new snow" list, shake, falling snow, about page and compare. See "Not tested in the cloud" below. Then decide whether to merge.
@@ -30,7 +30,7 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ### Waiting for the owner
 1. **Read the wording on the about page** before anything goes public, above all "Before you go" and the line that says our resort files are shared under the same open license (ODbL). It follows section 10, but it speaks in your name.
-2. **Merging the two branches.** This one and the snow stake branch (`claude/laughing-clarke-j1ah26`) both changed "Start here", so `SPEC.md` will conflict when the second is merged. The app code merges cleanly. Keep both sets of notes.
+2. **Merging M5.** The snow stake is already in `main`, and `main` has been brought into this branch, so it merges cleanly.
 
 ### Not tested in the cloud
 The cloud machine has no graphics card and is not a phone. Map tiles were blocked while this was built; the owner allowed them at the end, so the globe, the list highlight, shake and falling snow got one look over the real map. These still need the laptop and a phone:
@@ -73,6 +73,8 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, end-to-end test.** `npm run e2e` opens the built app in a real browser at desktop and phone size, searches "alta", presses Enter, checks the depth and its source, and goes back. It also checks favorites, the blank-sheet fault, and that no weather service is called. All of it passes in the cloud.
 - **Dec 23, looked at over the real map.** That showed one fault, now fixed and tested: pointing at a list row with the mouse did not ring its dot.
 - **Dec 23, compare two resorts.** "Compare" beside the local time in a resort panel, then pick the second one. Same numbers, side by side, each with its source and age.
+- **Dec 23, stake redesign.** Two drawings now: a storm table where only new snow is known, and a tall ground stake where a sensor gives the depth. Numbers are painted on the board, and the snow has a cut side showing the last three days. Checked in inches and cm at desktop and phone width. 71 tests pass.
+- **Dec 23, taller ground stake.** More board above the snow, and a cutaway down to the ground. Also fixed: a depth like "127 cm" broke onto two lines above the stake. The storm table is unchanged. 72 tests pass.
 
 ---
 
@@ -511,9 +513,17 @@ Give every dot a 1 px `--snow` outline. Always show the legend. Check the steps 
 
 ### 7.4 Signature element: the snow stake
 
-**Status: the first version works but looks funky. Redesign it (decided 2026-12-23, not started).** The idea stays, and so do the numbers and wording. Only the drawing changes.
+**Status: redrawn 2026-12-23, then the ground stake was made taller with a cutaway. The owner had it merged the same day [built].** The idea stayed, and so did the numbers and side labels. The brief below is kept for reference.
 
-**What is wrong with the first version** (`app/src/components/SnowStake.tsx`)
+**How it was built** (`app/src/components/SnowStake.tsx`, scales in `app/src/lib/stake.ts`)
+- The number painted in a block belongs to the mark at the top of that block. On the storm table a number the snow would partly cover is left off, because half a digit can be misread.
+- **Ground stake cutaway:** the snow in front of the board is cut away like a pit wall, so the board can be read down to the soil. The buried part is tinted, with a white lip at the snow line. A number always sits whole, on the same side of the snow line as its mark; if there is no room for that, it is left off.
+- The scale always leaves at least one whole block above the snow. On the ground the snow never passes about two thirds of the board, so Alta's 50 in stands on a 96 in stake numbered every 12 in, with a tick every 2 (200 cm, every 20, in metric).
+- The snow line is level across the face of the stake, exactly at the reading. Tests read the number back off the drawing in both units, for both stakes. Drifts stay within 5 units of the picture, which is 390 units high for the ground stake and 270 for the table, and off to the sides.
+- The picture takes the left side with the three days labeled beside it. When depth and new snow come from different sources, there are no layers or side labels, the picture fills the width, and the panel gives the new snow as text with its source.
+- A small timber sign on the storm table says "Last 72 hours". If only the 72 h total is known, the table shows one layer labeled "Last 72 h".
+
+**What was wrong with the first version**
 - The pole is a thin outline with no color, thickness or shadow. It reads as a chart axis.
 - The numbers sit outside the pole. On real stakes they are painted on it.
 - The snow is flat rectangles with straight sides, floating beside the pole and not packed around it.
@@ -679,4 +689,4 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ## Pick-up prompt for Claude Code
 
-> Read "Start here" and section 7.4 of this file. Run `npm run status` and tell me how the overnight updates went. Then redesign the snow stake as 7.4 describes, storm table first, and show me Alta and St. Anton before going further.
+> Read "Start here" and section 7.4 of this file. Run `npm run status` and tell me how the overnight updates went. Then suggest which of the next steps to take first.

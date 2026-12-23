@@ -53,15 +53,17 @@ h1 a { text-decoration: none; }
 .favorite path { fill: none; stroke: var(--spruce); stroke-width: 1.8; stroke-linejoin: round; }
 .favorite[aria-pressed=true] { font-weight: 650; }
 .favorite[aria-pressed=true] path { fill: var(--spruce); }
-.hero { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
-.hero strong { font: 750 64px/1 var(--sign); flex: none; }
-.hero strong:has(+ span) { max-width: 60%; }
-.hero > span { display: grid; font-weight: 650; }
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 16px; }
+.hero strong { font: 750 64px/1 var(--sign); flex: none; white-space: nowrap; }
+.hero > span { flex: 1 1 100px; display: grid; font-weight: 650; }
 .hero .source { font-weight: 400; }
 .stake { display: block; width: 100%; height: auto; margin: 12px 0 4px; }
 .stake text { font: 13px var(--text); fill: var(--ink); font-variant-numeric: tabular-nums; }
 .stake .strong { font: 700 15px var(--sign); }
 .stake .faint { fill: var(--spruce); }
+.stake .painted { font: 750 14px var(--sign); fill: var(--spruce); }
+.stake .long { font-size: 13px; letter-spacing: -.3px; }
+.stake .light { fill: var(--snow); }
 .settle { animation: settle .6s cubic-bezier(.2, .8, .3, 1) both; }
 @keyframes settle { from { transform: translateY(-26px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .settle { animation: none; } }
