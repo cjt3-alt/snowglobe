@@ -1,5 +1,5 @@
 import { isOpen, openToday, type OpenReport, type OpenStatus, type ResortDetail } from '@snowglobe/shared';
-import { REPORTS } from '../../lib/reports.ts';
+import { reportLink } from '../../lib/reports.ts';
 import { when } from '../../lib/today.ts';
 
 const WORD: Record<OpenStatus, string> = { open: 'open', marginal: 'open, thin cover', hold: 'on hold', closed: 'closed', unknown: 'not clear' };
@@ -7,13 +7,13 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** What the resort itself says is open today, where we may read its page. Everywhere else, and on any other day, the link alone. */
 export function Open({ slug, name, site, detail, now }: { slug: string; name: string; site: string | null | undefined; detail: ResortDetail | null | undefined; now: number }) {
-  const report = detail ? openToday(detail.open, now, detail.tz) : null, link = report?.url ?? REPORTS[slug] ?? site;
+  const report = detail ? openToday(detail.open, now, detail.tz) : null, link = reportLink(slug, name, site);
   if (!report && site === undefined && !link) return null; // still loading
   return (
     <section className="open">
       <h2>What’s open</h2>
-      {report ? <Today report={report} tz={detail!.tz} now={now} /> : link && <p>{name} posts its own lift and trail report.</p>}
-      {link ? <a className="button" href={link} target="_blank" rel="noopener noreferrer">{report || REPORTS[slug] ? `Open ${name}’s report` : `Go to ${new URL(link).hostname.replace(/^www\./, '')}`}</a>
+      {report ? <Today report={report} tz={detail!.tz} now={now} /> : link && <p>{link.note}</p>}
+      {report || link ? <a className="button" href={report?.url ?? link!.href} target="_blank" rel="noopener noreferrer">{report ? `Open ${name}’s report` : link!.label}</a>
         : <p>We have no web address for {name}. Look up its lift report before you go.</p>}
     </section>
   );

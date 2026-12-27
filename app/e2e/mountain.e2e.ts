@@ -32,7 +32,7 @@ test('first visit: search for a mountain, and the site opens on it from then on'
   await expect(page.locator('.huge')).toHaveText(/^13 in\s*new in the last 24 hours\s*Station, read at 10 am$/);
   await expect(page.locator('.depth')).toContainText('43 in on the ground');
   await expect(page.locator('.depth .source')).toHaveText('Station at 8,009 ft, 0.7 mi from the resort. Read at 10 am.');
-  await expect(page.getByRole('link', { name: 'Go to palisadestahoe.com' })).toHaveAttribute('href', 'https://www.palisadestahoe.com');
+  await expect(page.getByRole('link', { name: 'Open Palisades Tahoe\u2019s report' })).toHaveAttribute('href', 'https://www.palisadestahoe.com/mountain-information/mountain-report');
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Palisades Tahoe', level: 1 })).toBeVisible();
@@ -113,6 +113,7 @@ test('open lifts show with the resort\u2019s name and time today, and only the l
   await page.reload();
   await expect(open).toContainText('Alta posts its own lift and trail report.');
   await expect(open).not.toContainText('2 of 5');
+  await expect(open.getByRole('link', { name: 'Open Alta\u2019s report' })).toHaveAttribute('href', 'https://www.alta.com/lift-terrain-status');
 });
 
 test('old numbers are called old, and parked mountains are explained', async ({ page }) => {
