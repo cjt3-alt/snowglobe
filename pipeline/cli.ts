@@ -10,6 +10,7 @@ import { buildGeo } from './steps/buildGeo.ts';
 import { mergeSnow } from './steps/buildSnow.ts';
 import { dataTime, dueWeather, RESORTS_EVERY } from './steps/due.ts';
 import { writeAllAtomic, writeAtomic } from './steps/publish.ts';
+import { setSite, site, upload, uploadIfDue } from './steps/site.ts';
 import { compareDepth, update } from './steps/update.ts';
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -17,7 +18,7 @@ const readJson = (p: string, fallback: unknown) => (existsSync(p) ? JSON.parse(r
 const PUBLIC = at('../app/public/data/'), OUT = at('./out/'), DATA = at('./data/');
 const { positionals, values: args } = parseArgs({
   allowPositionals: true,
-  options: { limit: { type: 'string' }, region: { type: 'string' }, table: { type: 'boolean' }, refresh: { type: 'boolean' }, only: { type: 'string' } },
+  options: { limit: { type: 'string' }, region: { type: 'string' }, table: { type: 'boolean' }, refresh: { type: 'boolean' }, only: { type: 'string' }, off: { type: 'boolean' } },
 });
 
 async function resortsStep() {
@@ -59,9 +60,12 @@ async function locked(fn: (state: State) => Promise<void>) {
 const updateStep = () => locked(async (state) => {
   const now = Date.now();
   state.set('checkedAt', now);
+  // Nothing goes up while the files are being changed, even if this run is cut off halfway.
+  const waiting = site(state).pending;
+  setSite(state, { pending: false });
   await weekly(state, now);
   const log = await update({ state, resorts: loadResorts(), publicDir: PUBLIC, overrides: readJson(`${DATA}station-overrides.json`, {}) });
-  if (!log) { console.log(`${new Date(now).toISOString()} nothing due`); return; }
+  if (!log) { console.log(`${new Date(now).toISOString()} nothing due`); setSite(state, { pending: waiting }); await uploadIfDue(state, () => upload({ ...SITE, ask: false }), Date.now()); return; }
   record(log);
   if (log.stationMatches) {
     const st = state.stations();
@@ -72,6 +76,17 @@ const updateStep = () => locked(async (state) => {
     if (c) { appendFileSync(`${OUT}depth-comparison.jsonl`, JSON.stringify({ at: log.at, ...c }) + '\n'); state.set('comparedAt', now); }
   }
   if (log.error || !log.published) process.exitCode = 1;
+  setSite(state, { pending: log.published });
+  await uploadIfDue(state, () => upload({ ...SITE, ask: false }), Date.now());
+});
+
+const SITE = { data: PUBLIC, gitDir: at('./cache/site.git') };
+/** Puts the site online now, and after every update from then on. --off stops the uploads; what is online stays. */
+const uploadStep = () => locked(async (state) => {
+  if (args.off) { setSite(state, { on: false }); console.log('Uploads are off. What is online stays there.'); return; }
+  const url = await upload({ ...SITE, ask: true });
+  setSite(state, { on: true, pending: false, at: Date.now(), error: null });
+  console.log(`Uploaded. GitHub shows it in a few minutes at ${url}\nFrom now on every update uploads it too. Stop that with: npm run upload -- --off`);
 });
 
 /** Resorts, runs and lifts. A failure keeps the old files and waits a day, since the publisher allows one download a day. */
@@ -109,7 +124,7 @@ function table(state: State, resorts: ResortIndex[]) {
 }
 
 function statusStep() {
-  const state = new State(`${at('./state/')}state.sqlite`), now = Date.now(), H = 3_600_000, resorts = loadResorts(), times = state.weatherTimes(), h = state.historySpan();
+  const state = new State(`${at('./state/')}state.sqlite`), now = Date.now(), H = 3_600_000, resorts = loadResorts(), times = state.weatherTimes(), h = state.historySpan(), web = site(state);
   const ago = (ms: number | null) => (ms ? `${((now - ms) / H).toFixed(1)} h ago` : 'never');
   const runs = existsSync(`${OUT}runs.jsonl`) ? readFileSync(`${OUT}runs.jsonl`, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
   const recent = runs.filter((r) => now - Date.parse(r.at) < 72 * H), blocked = state.get<number>('blockedUntil') ?? 0;
@@ -120,11 +135,12 @@ Stations       ${ago(state.get('stationsAt'))}
 Resort list    ${ago(state.get('resortsAt'))}
 History        ${h.first ? `${h.days} days for ${h.resorts.toLocaleString('en-US')} resorts, ${h.first} to ${h.last}` : 'nothing saved yet'}
 Calls used     ${LIMITS.map((l) => `${state.used(l.ms, now).toLocaleString('en-US')} of ${l.max.toLocaleString('en-US')} per ${l.name}`).join(', ')}${blocked > now ? `\nBlocked until  ${new Date(blocked).toLocaleString()} by Open-Meteo` : ''}
+Website        ${web.on ? `uploaded ${ago(web.at)}${web.error ? `, last try failed: ${web.error}` : ''}` : 'uploads are off'}
 Last 3 days    ${recent.length} runs, ${recent.filter((r) => r.error || (!r.published && !r.deferred)).length} with problems`);
   for (const r of recent.filter((r) => r.error || (!r.published && !r.deferred)).slice(-5)) console.log(`  ${r.at}  ${r.error ?? 'not published, under 90% covered'}`);
 }
 
-const commands: Record<string, () => unknown> = { resorts: resortsStep, geo: geoStep, snow: snowStep, update: updateStep, status: statusStep, schedule: () => schedule(), unschedule: () => schedule(true) };
+const commands: Record<string, () => unknown> = { resorts: resortsStep, geo: geoStep, snow: snowStep, update: updateStep, status: statusStep, schedule: () => schedule(), unschedule: () => schedule(true), upload: uploadStep };
 const cmd = commands[positionals[0] ?? ''];
 if (cmd) await cmd();
-else { console.error('Usage: node pipeline/cli.ts update | status | schedule | unschedule | resorts | geo [--refresh] | snow [--region US-UT] [--only slug,slug] [--limit 20] [--table]'); process.exitCode = 1; }
+else { console.error('Usage: node pipeline/cli.ts update | status | schedule | unschedule | upload [--off] | resorts | geo [--refresh] | snow [--region US-UT] [--only slug,slug] [--limit 20] [--table]'); process.exitCode = 1; }

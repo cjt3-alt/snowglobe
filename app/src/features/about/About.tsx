@@ -26,7 +26,7 @@ export function About() {
       <h3>When something is missing</h3>
       <p>No reading is shown as no reading, never as 0. A 0 means the sensor or the model said no snow.</p>
       <h3>How fresh it is</h3>
-      <p>Forecasts and model estimates are refreshed about twice a day, once a day for the smallest resorts. Stations are refreshed about every 3 hours. If the updates fall behind, a banner says so.{snow && <> Weather was last updated {ago(snow.generatedAt)}.</>}</p>
+      <p>Snow numbers and forecasts are refreshed together, about once a day and sometimes less often. Each number shows its own age. When the weather is more than about a day old, a banner says so.{snow && <> Weather was last updated {ago(snow.generatedAt)}.</>}</p>
 
       <h2>Before you go</h2>
       <p><strong>Informational only. Not for avalanche or safety decisions.</strong> Check the resort’s own report before you travel, and your local avalanche center before you leave the marked runs.</p>
@@ -34,7 +34,7 @@ export function About() {
 
       <h2>Where it all comes from</h2>
       <ul>
-        <li><b>Weather:</b> <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>. We add up its hourly snowfall into the totals shown here.</li>
+        <li><b>Weather:</b> <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>. We add up its hourly snowfall into the totals shown here. Its data is shared under the <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> license.</li>
         <li><b>Snow stations:</b> USDA Natural Resources Conservation Service (NRCS), SNOTEL network.</li>
         <li><b>Resorts, runs and lifts:</b> <a href="https://openskimap.org">OpenSkiMap</a>, built from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> and <a href="https://skimap.org">Skimap.org</a>, with place names from <a href="https://whosonfirst.org">Who’s On First</a>. The data is available under the <a href="https://opendatacommons.org/licenses/odbl/">Open Database License (ODbL)</a>, and so are the resort files made from it for this site.</li>
         <li><b>Mountains and hill shading:</b> <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>.</li>
@@ -42,7 +42,7 @@ export function About() {
       </ul>
 
       <h2>Your privacy</h2>
-      <p>There is no account. Your favorites, your mountain and your choice of inches or cm are saved in this browser only. Clearing the browser’s data removes them. Map pictures are loaded straight from Mapterhorn and OpenFreeMap.</p>
+      <p>There is no account. Your favorites, your mountain and your choice of inches or cm are saved in this browser only. Clearing the browser’s data removes them. Snowglobe itself collects nothing about you. The site is hosted by GitHub, and map pictures are loaded straight from Mapterhorn and OpenFreeMap, so those three can see your internet address, as any website can.</p>
     </Page>
   );
 }

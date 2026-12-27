@@ -1,6 +1,7 @@
 import { formatSnowfall } from '@snowglobe/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SourceLabel } from '../../components/SourceLabel.tsx';
+import { link } from '../../lib/base.ts';
 import { warm } from '../../lib/data.ts';
 import { openedFromList } from '../../lib/focus.ts';
 import { countryName, place } from '../../lib/format.ts';
@@ -46,7 +47,7 @@ function List({ sheet = false }: { sheet?: boolean }) {
             {/* Mouse events, not pointer events: the map clears its own highlight on mouseout, which comes after pointerenter. */}
             {rows.map(({ index, resort, reading }) => (
               <li key={resort.key}>
-                <a href={`/r/${resort.slug}`} onMouseEnter={() => point(index, resort.slug)} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(index, resort.slug); }} onBlur={() => point(null, null)}
+                <a href={link(`/r/${resort.slug}`)} onMouseEnter={() => point(index, resort.slug)} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) point(index, resort.slug); }} onBlur={() => point(null, null)}
                   onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); openedFromList(resort.slug); openResort(resort.slug); }}>
                   <strong>{resort.name}</strong><b>{formatSnowfall(reading.value, units)}</b>
                   <span className="where">{place(resort)}</span>

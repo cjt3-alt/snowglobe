@@ -1,3 +1,4 @@
+import { storageName } from './lib/base.ts';
 import type { ResortIndex, SnowSummary, Units } from '@snowglobe/shared';
 import { create } from 'zustand';
 import { readFavorites, readHome, toggle, writeFavorites, writeHome } from './lib/favorites.ts';
@@ -5,7 +6,7 @@ import { EVERYWHERE, type Area } from './lib/leaderboard.ts';
 import type { SnowWindow } from './lib/scale.ts';
 
 const saved = (): Units | null => {
-  try { const u = localStorage.getItem('units'); return u === 'imperial' || u === 'metric' ? u : null; } catch { return null; }
+  try { const u = localStorage.getItem(storageName('units')); return u === 'imperial' || u === 'metric' ? u : null; } catch { return null; }
 };
 interface State {
   resorts: ResortIndex[] | null;
@@ -31,7 +32,7 @@ interface State {
 export const useStore = create<State>((set) => ({
   resorts: null, snow: null, resortError: false, snowError: false, window: 'new72', hovered: null, slug: null, area: EVERYWHERE, listOpen: false, about: false, compare: null, shaking: false, motion: 'off',
   units: saved() ?? (new Intl.Locale(navigator.language).region === 'US' ? 'imperial' : 'metric'),
-  setUnits: (units) => { try { localStorage.setItem('units', units); } catch { /* private mode */ } set({ units }); },
+  setUnits: (units) => { try { localStorage.setItem(storageName('units'), units); } catch { /* private mode */ } set({ units }); },
   favorites: readFavorites(),
   home: readHome(),
   setHome: (home) => { writeHome(home); set({ home }); },

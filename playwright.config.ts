@@ -9,5 +9,9 @@ export default defineConfig({
     { name: 'phone', use: { viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true } },
   ],
   // The built app, so it can run while `npm run dev` is open.
-  webServer: { command: 'npm run build && npm run preview -w app -- --port 5198 --strictPort', url: 'http://localhost:5198', reuseExistingServer: false },
+  webServer: [
+    { command: 'npm run build && npm run preview -w app -- --port 5198 --strictPort', url: 'http://localhost:5198', reuseExistingServer: false },
+    // The same app as GitHub Pages would serve it, under /snowglobe/.
+    { command: 'node app/e2e/pages-server.ts', url: 'http://localhost:5199/snowglobe/', reuseExistingServer: false },
+  ],
 });
