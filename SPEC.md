@@ -844,7 +844,7 @@ Everything else can wait until those are in and used for a week.
 - **Morning updates:** hourly on the laptop plus a 5 am wake-up, from the day My mountain goes live. Until then once a day.
 
 ### 14.2 Order
-1. Data **[built]**. 2. My mountain and first visit **[built, live once merged and set up as in 14.6]**. 3. Choose **[built on a branch, waits for the owner]**. 4. Better snow readings for the East, Canada and California. 5. Where the snow should be best.
+1. Data **[built]**. 2. My mountain and first visit **[built, live once merged and set up as in 14.6]**. 3. Choose **[built]**. 4. Better snow readings for the East, Canada and California. 5. Where the snow should be best.
 
 ### 14.3 The data
 - **The switch** is `focus` in `pipeline/data/scope.json`. Off, everything works as before. On, only `countries` without `exclude` are updated and uploaded, every resort is read at base, middle and summit, and each is due after 5.5 h, so four times a day. That is 644 x 3 x 4 = 7,728 calls a day. It is turned on in the same change as My mountain, because every other resort leaves the site with it.
