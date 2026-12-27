@@ -83,6 +83,18 @@ test('in the morning: last night leads, and the day is listed by the hour', asyn
   expect(await day.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
 });
 
+test('when readings differ in age, each says its own, in small print', async ({ page }) => {
+  const d = JSON.parse(readFileSync(MORNING, 'utf8'));
+  for (const k of ['new24', 'new48', 'new72']) d.summary[k].observedAt = '2026-12-22T17:00:00.000Z';
+  detail = JSON.stringify(d);
+  await page.clock.setFixedTime('2026-12-22T17:20:00Z');
+  await page.goto('/r/alta-ski-area-us-ut');
+  const source = page.locator('.spans .source').first(), size = (e: Element) => getComputedStyle(e).fontSize;
+  await expect(source).toHaveText('Station, read at 10 am');
+  // The word once took on the bold size of the number beside it.
+  expect(await source.locator('b').evaluate(size)).toBe(await source.evaluate(size));
+});
+
 test('open lifts show with the resort\u2019s name and time today, and only the link tomorrow', async ({ page }) => {
   const list = (n: number, open: number) => Array.from({ length: n }, (_, i) => ({ name: `Lift ${i + 1}`, status: i < open ? 'open' : 'closed', hours: null }));
   detail = JSON.stringify({ ...JSON.parse(readFileSync(MORNING, 'utf8')), open: {
