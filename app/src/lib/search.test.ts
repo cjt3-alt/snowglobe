@@ -1,7 +1,6 @@
 import { beforeAll, expect, it } from 'vitest';
 import type { ResortIndex } from '@snowglobe/shared';
 import { createSearch } from './search.ts';
-import { runStyle } from './runs.ts';
 
 const r = (name: string, lifts: number, country = 'US', region: string | null = null, alt?: string): ResortIndex => ({ key: name, slug: 'x', name, ...(alt ? { alt } : {}), center: [0, 0], country, region, locality: null, minM: 0, maxM: 100, lifts, tier: 1 });
 const all = [
@@ -28,8 +27,3 @@ it('matches region, country and local script, biggest first', () => {
   expect(find('ニセコ')[0]).toBe('Niseko United');
 });
 it('gives nothing for empty or unknown text', () => { expect(find('  ')).toEqual([]); expect(find('zzzzqq')).toEqual([]); });
-it('uses local run colors, with shapes only in North America', () => {
-  expect(runStyle('north_america', 'easy')).toMatchObject({ name: 'green', shape: 'circle' });
-  expect(runStyle('europe', 'easy')).toMatchObject({ name: 'blue', shape: null });
-  expect(runStyle('japan', 'intermediate').name).toBe('red');
-});

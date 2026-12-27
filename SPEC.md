@@ -8,6 +8,8 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ## Start here (updated 2026-12-27)
 
+**The app is being rebuilt around one pinned mountain: read section 14 first.** Sections 2, 7 and the app part of 5.4 describe the globe, which is parked in `app/parked`.
+
 **Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and its three-day check is due, M5 is merged into `main`. When this was last checked (2026-12-23), M5 had not been tried with live data or on a phone. Five pull requests are merged and no branch on GitHub from before 2026-12-27 has unmerged work.
 
 | Milestone | Status |
@@ -89,6 +91,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 27, spec corrected.** Checked against `main` and the five merged pull requests. Added `CLAUDE.md`. No app or pipeline code changed.
 - **Dec 27, when it snows (A6).** See 2.3 and 5.3. Alta's sample blocks come from the saved real download; the other seven samples have none, which is how an older file looks. Not yet seen with live data.
 - **Dec 27, ready for GitHub Pages.** The app works under `/snowglobe/`, and `npm run upload` builds and uploads it (5.6). The late-data banner now waits 26 h, and the about page says once a day, because updates run once a day. The about page also links the weather data's license and says who can see a visitor's internet address. 113 tests pass, and the browser test also runs on a copy served the way GitHub does. The first upload with real data followed the same day, with 3,808 resorts. 10 new resort addresses were added to `slugs.json`.
+- **Dec 27, My mountain and first visit.** Built on a branch (14.4 to 14.6). The hour-by-hour view is tested on one saved morning at Alta, not yet on live data.
 - **Dec 27, data for the rebuild.** Overnight snow, an hour-by-hour view, season history, three heights and a switch to North America (14). The switch is off, so the live site is unchanged. Tested on saved downloads, not yet with live data.
 
 ---
@@ -463,7 +466,7 @@ Write files to a temporary name and then swap, so readers never see half a file.
   src/lib/        data.ts answer.ts favorites.ts search.ts stake.ts format.ts, others
   src/            App.tsx router.ts store.ts styles.css
   e2e/            alta.e2e.ts
-  sample-data/    8 resorts, frozen 2026-12-23
+  sample-data/    8 resorts in the US and Canada, frozen 2026-12-27, with their pictures
   public/data/    what the app reads (not in git)
 /packages/shared  Zod schemas, types, unit conversion (units.ts)
 /pipeline
@@ -839,16 +842,34 @@ Everything else can wait until those are in and used for a week.
 - **Morning updates:** hourly on the laptop plus a 5 am wake-up, from the day My mountain goes live. Until then once a day.
 
 ### 14.2 Order
-1. Data **[built, switch off]**. 2. My mountain and first visit. 3. Choose. 4. Better snow readings for the East, Canada and California. 5. Where the snow should be best.
+1. Data **[built]**. 2. My mountain and first visit **[built, live once merged and set up as in 14.6]**. 3. Choose. 4. Better snow readings for the East, Canada and California. 5. Where the snow should be best.
 
 ### 14.3 The data
-- **The switch** is `focus` in `pipeline/data/scope.json`. Off, everything works as before. On, only `countries` without `exclude` are updated and uploaded, every resort is read at base, middle and summit, and each is due after 5.5 h, so four times a day. That is 644 x 3 x 4 = 7,728 calls a day. **Turn it on in the same change that puts My mountain live,** because every other resort leaves the site with it.
+- **The switch** is `focus` in `pipeline/data/scope.json`. Off, everything works as before. On, only `countries` without `exclude` are updated and uploaded, every resort is read at base, middle and summit, and each is due after 5.5 h, so four times a day. That is 644 x 3 x 4 = 7,728 calls a day. It is turned on in the same change as My mountain, because every other resort leaves the site with it.
 - `exclude` holds the second copy of Stratton, Vermont, which is mapped twice.
 - **Overnight snow** (`summary.overnight`): from 4 pm yesterday to 8 am today, local time, or to the latest reading when it is earlier. From the sensor when it has the same night, otherwise modeled. The night that has just begun is not shown until midnight.
 - **Hour by hour** (`hours` in the detail file): snow, temperature, wind and gusts from 4 pm yesterday to the end of tomorrow, per height. Always modeled.
 - **Season** (`season/{slug}.json`, and a total in `summary.season`): finished days since November 1. Station and modeled days are separate lists, never one figure. Modeled depth is left out. A total with over 10% of its days missing is null. There is no season from July to October.
 - `npm run season` fills the days before we began recording. Resorts with a sensor get daily SNOTEL values, which cost no weather calls. The others get past modeled snowfall, which Open-Meteo has for 92 days. We count more than one call per resort for that **[verify]**, about 2,700 in all, so run it at least an hour after a full update. It never changes a saved day, and running it again continues where it stopped.
-- Until the switch is on, `overnight` and `season` are only in the detail files and `snow.json` keeps its size, because the current site downloads that file for every visitor.
+- With the switch off, `overnight` and `season` are only in the detail files, and `snow.json` keeps its size.
+
+### 14.4 The screens [built]
+- **Look: block print**, picked by the owner on 2026-12-27. Six colors, each with one job: ink `#14303B`, paper `#F6FAFA`, shadow blue `#A3C8DA`, lift red `#C8321F` (only lifts, "now" and keyboard focus), secondary text `#3E5A66`, and the sky color of the region (`app/src/lib/region.ts`, eight regions). One type family, Alegreya Sans. Square corners, no shadows, no motion of its own. Only one huge number per screen. **Cut lines mean modeled, solid ink means measured.**
+- **My mountain** (`/`, and `/r/{slug}` for any other): the picture with the name and a one-sentence answer; new snow; snow on the way; what's open; the lifts' day at 8, 10, 12, 2 and 4 (tomorrow's after 4 pm); the season since November 1; the other mountains you keep.
+- **Which number leads:** last night, on the morning after it. Then the shortest of 24 hours, 2 days and 3 days that rounds to at least 1 inch. On a dry day, the 3 days with their 0. The others are listed below it.
+- **Season chart:** the sensor's days where it knows at least 90% of them, otherwise the model's. No total with over 10% of the days missing.
+- **What's open** follows 4.5.1: the resort's own report when it is about today, otherwise a link. `app/src/lib/reports.ts` holds the report pages found by hand; the rest link to the front page.
+- **First visit** ("Which mountain is yours?"): search, a state or province, or the 69 marks by region. Picking one makes it yours. `/all` is the same list later, and is the second tab until Choose is built.
+- **Marks:** `app/src/marks`, our own drawings, never logos, always beside the name. Other resorts get a plain square in the region's color. **Before they go live, compare each with the resort's real logo.**
+- Addresses outside the US and Canada, and old compare links, open the list with a line that says why. Favorites and my mountain saved before the rebuild still work.
+
+### 14.5 The mountain pictures [built]
+- `npm run prints` draws them from Mapterhorn elevation tiles (zoom 12, kept in `pipeline/cache/elevation`) and the lifts in the geo file. Two per resort, wide and tall, about 80 KB together, plus `print/{slug}.json` with the lift lines and names to lay over them.
+- The camera looks up the hill (`bearing` in the geo file), tries a few turns and heights, and takes the one that shows most of the lifts. Set a direction by hand in `pipeline/data/views.json`. Heights are stretched 1.7 times, up to 3 on low hills. Dark is shade, not forest.
+- A resort is drawn once, and again only when its lifts, its view or `STYLE` in `steps/prints.ts` change. About 10 seconds each. Every update draws what is missing for up to 5 minutes. A resort without a picture shows its name on the region's color.
+
+### 14.6 Going live, once the owner has said yes
+On the laptop, after the merge: 1. `git pull --ff-only`, then `npm install` (new: `sharp` for the pictures, and the typeface). 2. `npm run prints`, about 644 resorts, 30 to 60 minutes on several cores **[verify]**. It can be stopped and started again. 3. `npm run update`, which also uploads the site. 4. `npm run schedule`: sets up the hourly task, which never wakes the PC, and a second one that wakes it at 5 am.
 
 ---
 

@@ -1,4 +1,4 @@
-import { hideModeledDepth, ResortDetail, ResortGeo, ResortsFile, SnowFile, type ResortIndex, type SnowSummary } from '@snowglobe/shared';
+import { hideModeledDepth, Print, ResortDetail, ResortGeo, ResortsFile, SeasonFile, SnowFile, type ResortIndex, type SnowSummary } from '@snowglobe/shared';
 import { link } from './base.ts';
 
 const get = async (path: string) => {
@@ -28,6 +28,9 @@ function perResort<T>(folder: string, parse: (json: unknown) => T): (slug: strin
 }
 export const loadGeo = perResort('geo', (j) => ResortGeo.parse(j));
 export const loadDetail = perResort('detail', (j) => { const d = ResortDetail.parse(j); return { ...d, summary: hideModeledDepth(d.summary) }; });
+/** The lifts and names drawn over the mountain picture. Null until the picture has been drawn. */
+export const loadPrint = perResort('print', (j) => Print.parse(j));
+export const loadSeason = perResort('season', (j) => SeasonFile.parse(j));
 /** Fetch both files early, on hover or when a search row is highlighted. */
 export const warm = (slug: string) => { void loadGeo(slug); void loadDetail(slug); };
 /** The data is refreshed about once a day, so a little over a day means one was missed. */
