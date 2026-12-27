@@ -21,7 +21,7 @@ beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'snowglobe-')); state = new 
 afterEach(() => { state.db.close(); rmSync(dir, { recursive: true }); vi.restoreAllMocks(); });
 const series = (at: number): Map<string, StationSeries> => new Map([[station.triplet, { depth: Array.from({ length: 80 }, (_, i) => ({ t: at - (79 - i) * H, cm: 100 })), swe: [] }]]);
 const deps = (o: Partial<Deps> = {}): Deps => ({
-  now: () => now, sleep: async (ms) => { now += ms; }, fetchStations: async () => [station], fetchHourly: async () => series(now),
+  now: () => now, sleep: async (ms) => { now += ms; }, fetchStations: async () => [station], fetchHourly: async () => series(now), readSite: async () => { throw new Error('No reader in this test'); },
   fetchPoints: async (p, spend) => { spend(p.length); asked += p.length; return p.map(() => loc); }, ...o,
 });
 const run = (resorts: ResortIndex[], d = deps(), force?: ResortIndex[]) => update({ state, resorts, publicDir: `${dir}/`, deps: d, ...(force ? { force } : {}) });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OpenReport } from './open.ts';
 import { SnowSummary } from './schema.ts';
 
 const n = z.number().nullable();
@@ -38,6 +39,8 @@ export const ResortDetail = z.object({
   /** Always modeled. Until the focus switch is on (SPEC.md 14), summit is fetched for tier 1 only and base for none. */
   mid: Conditions, summit: Conditions.nullable(), base: Conditions.nullable().optional(),
   hours: Hours.optional(),
+  /** What the resort's own page says is open. Null or missing: show only the link. Check it with openToday first. */
+  open: OpenReport.nullable().optional(),
   station: z.object({ triplet: z.string(), name: z.string(), distanceKm: z.number(), elevationM: z.number() }).nullable(),
 });
 export type Conditions = z.infer<typeof Conditions>;

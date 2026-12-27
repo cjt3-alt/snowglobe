@@ -1,4 +1,4 @@
-import type { Place, ResortIndex } from '@snowglobe/shared';
+import { localDay, type Place, type ResortIndex } from '@snowglobe/shared';
 
 const HOUR = 3_600_000;
 /** A little under 12 and 24 hours, so an hourly check lands on the same hour every time. */
@@ -15,6 +15,17 @@ export function dueWeather(resorts: ResortIndex[], times: Map<string, number>, n
   const late = (r: ResortIndex) => { const at = times.get(r.key); return at === undefined ? Infinity : (now - at) / (focus ? FOCUS_EVERY : WEATHER_EVERY[r.tier]); };
   return resorts.map((r) => ({ r, late: late(r) })).filter((x) => x.late >= 1)
     .sort((a, b) => (a.late === b.late ? a.r.tier - b.r.tier : b.late - a.late)).map((x) => x.r);
+}
+/**
+ * Whether to read a resort's own page now (SPEC.md 4.5.1): at most hourly from 5 am to 6 pm its time, or once if it was not tried yet today.
+ * Never from June to October.
+ */
+export function reportDue(triedAt: number | undefined, now: number, tz: string): boolean {
+  const today = localDay(now, tz), month = +today.slice(5, 7);
+  if (month >= 6 && month <= 10) return false;
+  if (triedAt === undefined || localDay(triedAt, tz) !== today) return true;
+  const hour = +new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(now);
+  return hour >= 5 && hour < 18 && now - triedAt >= 55 * 60_000;
 }
 /** The heights read at a resort, mid-mountain first. Each is one call. Without focus only tier 1 has a summit point. */
 export const places = (r: ResortIndex, focus = false): Place[] => (focus ? ['mid', 'summit', 'base'] : r.tier === 1 ? ['mid', 'summit'] : ['mid']);
