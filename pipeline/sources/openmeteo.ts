@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Conditions, Reading, ResortDetail } from '@snowglobe/shared';
+import type { Block, Conditions, Reading, ResortDetail } from '@snowglobe/shared';
 import { mToCm } from '@snowglobe/shared';
 import { getJson } from '../http.ts';
 
@@ -86,6 +86,35 @@ export function forecastDays(loc: OpenMeteoLocation, tz: string, now: Date, coun
     days.set(date, d);
   });
   return [...days].slice(0, count).map(([date, d]) => ({ date, cm: d.missing > d.hours * 0.1 ? null : +d.sum.toFixed(2) }));
+}
+
+export const BLOCK_HOURS = 4;
+/** The app shows 48 hours from whenever it is opened, and the smallest resorts refresh once a day, so keep enough for a day-old file. */
+const BLOCKS_AHEAD = 76;
+/**
+ * The coming hours in blocks cut at 0, 4, 8, 12, 16 and 20 local time, so 8 to 12 and 12 to 4 are the ski day.
+ * The first holds only what is left of its four hours. In each block, a value with over 10% of its hours missing is null.
+ */
+export function forecastBlocks(loc: OpenMeteoLocation, tz: string, now: Date): Block[] {
+  const local = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+  const end = lastCompletedHour(now).getTime(), h = loc.hourly, blocks = new Map<string, { from: number; at: number[] }>();
+  h.time.forEach((t, i) => {
+    const ms = Date.parse(`${t}:00Z`);
+    if (ms <= end) return;
+    // A value covers the hour that ENDS at t, so its middle says which block it is in.
+    const p = Object.fromEntries(local.formatToParts(ms - HOUR / 2).map((x) => [x.type, x.value]));
+    const key = `${p.year}-${p.month}-${p.day} ${Math.floor(Number(p.hour) / BLOCK_HOURS)}`, b = blocks.get(key) ?? { from: ms - HOUR, at: [] };
+    b.at.push(i);
+    blocks.set(key, b);
+  });
+  return [...blocks.values()].filter((b) => b.from < end + BLOCKS_AHEAD * HOUR).map(({ from, at }) => {
+    const over = (series: (number | null)[], reduce: (known: number[]) => number, digits = 1) => {
+      const known = at.flatMap((i) => series[i] ?? []);
+      return at.length - known.length > at.length * 0.1 ? null : +reduce(known).toFixed(digits);
+    };
+    const sum = (v: number[]) => v.reduce((a, b) => a + b, 0), mean = (v: number[]) => sum(v) / v.length;
+    return { from: new Date(from).toISOString(), hours: at.length, cm: over(h.snowfall, sum, 2), tempC: over(h.temperature_2m, mean), windKmh: over(h.wind_speed_10m, mean), gustKmh: over(h.wind_gusts_10m, (v) => Math.max(...v)) };
+  });
 }
 
 export interface Point { lat: number; lng: number; elevationM: number }
