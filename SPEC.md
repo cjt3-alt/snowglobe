@@ -98,7 +98,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - Build one milestone at a time (section 11). Stop at each "Done when" and show it running before starting the next.
 - Four rules override everything else:
   1. **Never show a snow number without its source and age.** See section 3.
-  2. **Never scrape OnTheSnow, OpenSnow, or resort websites.** Use the licensed route in 4.5 or leave the field empty.
+  2. **Never scrape OnTheSnow or OpenSnow. Read a resort's own website only if it is on the allowed list in 4.5.1.** Otherwise use the licensed route in 4.5 or leave the field empty.
   3. **The browser never calls a weather API.** Scheduled scripts fetch data and write files. The browser reads files.
   4. **Missing data is shown as missing.** Never fill it with 0 or a guess.
 - If a source behaves differently from this spec, trust the source, tell me, and update this file.
@@ -180,7 +180,7 @@ There is no free, worldwide, legal feed of what resorts report. So the app has t
 
 | Label in UI | Meaning | Source | Coverage |
 |---|---|---|---|
-| **Reported** | The resort's own published figure | Licensed API only (4.5) | None in v1 |
+| **Reported** | The resort's own published figure | Licensed API (4.5), or an allowed resort's own site (4.5.1) | None yet |
 | **Station** | Physical sensor near the resort | SNOTEL (4.3) | Western US |
 | **Modeled** | Weather model estimate | Open-Meteo (4.2) | Worldwide |
 
@@ -343,6 +343,28 @@ interface ReportedProvider {
 }
 ```
 Ship `NullReportedProvider`. A real one should slot in with no UI changes.
+
+#### 4.5.1 Reading a resort's own website
+
+**Decided by the owner 2026-12-27:** we may read a resort's status page if the resort permits it, or if no website terms could be found for it. Before that, the rule was never to scrape a resort site. No reader is built yet. 27 resorts in the US and Canada were checked that day. No stated terms is not the same as permission, so a resort may still object.
+
+| Status | Resorts |
+|---|---|
+| **Allowed:** no terms found | Whiteface, Revelstoke, Banff Sunshine, Telluride, Mt. Hood Meadows, Lake Louise, Jay Peak, SilverStar |
+| **Allowed once its linked copyright PDF is read** and found not to forbid it | Taos |
+| **Not allowed:** its robots.txt shuts out about 80 named bots | Mad River Glen |
+| **Not allowed:** mentions terms that could not be found | Sun Valley |
+| **Not allowed without written permission:** the terms forbid it | Vail Resorts, Alterra and Boyne resorts, Killington, Jackson Hole, Alta, Aspen Snowmass, Sun Peaks |
+| **Not allowed without written permission:** they advertise a feed to AI agents, but POWDR's terms bar automated access and reuse | POWDR resorts: Copper, Snowbird, Mt. Bachelor, Eldora |
+| **Not allowed until checked** | Every other resort |
+
+Rules for a reader:
+- **Check first.** Before building one, look again for terms and read robots.txt. Check both again each season. If terms that forbid it appear, or the resort asks us to stop, turn the reader off and go back to a link.
+- **Facts only:** lift and trail names, open or closed, groomed, counts and times. Never copy photos, maps, logos or written reports.
+- **Read lightly.** Only the public status page, no more often than the page changes, and slower if robots.txt asks for a delay. Never get around a login, a block or bot protection, and never call a hidden or undocumented endpoint.
+- **Label it Reported,** name the resort, link to its page and show the page's own update time. If the page gives none, say when we read it and that the resort shows no update time.
+- **Fail to missing.** If the page changes, or a count does not add up, show nothing and link to the resort. Never show a closed lift as open.
+- The pipeline does the reading, never the browser. Tests use saved pages.
 
 ### 4.6 Map layers
 
@@ -762,6 +784,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 | **A8** | **Compared with normal:** "120% of usual for this date" at sensor resorts | Gives a depth number meaning | SNOTEL medians **[verify]**. Sensor resorts only |
 | **A9** | **My list:** 3 to 5 favorites side by side, with new snow and next 3 days | Choosing where to go this weekend | Favorites (M5), compare |
 | **A10** | **Morning email** for chosen resorts, only when snow passes an amount they set | True updates without opening the app | **Owner's decision.** Section 1 rules out alerts for v1. Needs a sending service and stored addresses |
+| **A11** | **What's open** at the allowed resorts: lifts, trails and grooming, with the resort named and the update time. Every other resort keeps a link | Half of "where should I ski?" | One reader per resort, see 4.5.1. Start with Whiteface and Revelstoke: each lift and trail plus an update time |
 
 ### B. More beautiful
 
@@ -804,7 +827,7 @@ Everything else can wait until those are in and used for a week.
 - **Two tabs: My mountain** (one pinned resort with everything about it) and **Choose** (two to five resorts side by side, and the best snow this season by region). A first visit picks a mountain by search or from a list by state and province.
 - **United States and Canada only for now.** Other resorts are parked: their addresses, saved weather and history are kept.
 - **No globe or Map screen for now.** Its code is parked, not deleted.
-- **What's open:** the site links to each resort's own report. No data provider is being asked yet.
+- **What's open:** lifts, trails and grooming from the resort's own site where 4.5.1 allows it, with the resort's name and update time. Every other resort gets a link to its own report. No reader is built yet, so for now all of them are links. No data provider is being asked yet.
 - **Morning updates:** hourly on the laptop plus a 5 am wake-up, from the day My mountain goes live. Until then once a day.
 
 ### 14.2 Order
