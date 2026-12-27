@@ -15,6 +15,10 @@ export const writeFavorites = (keys: string[]) => { try { localStorage.setItem(N
 /** My mountain: the one favorite the app opens on. Also a stable key. */
 export const readHome = (): string | null => { try { return localStorage.getItem(HOME); } catch { return null; } };
 export const writeHome = (key: string | null) => { try { if (key === null) localStorage.removeItem(HOME); else localStorage.setItem(HOME, key); } catch { /* private mode */ } };
+/** The mountains side by side on Choose, once they were changed there. */
+const PICKS = storageName('choose');
+export const readPicks = (): string[] | null => { try { const raw = localStorage.getItem(PICKS); return raw === null ? null : parseFavorites(raw); } catch { return null; } };
+export const writePicks = (keys: string[]) => { try { localStorage.setItem(PICKS, JSON.stringify(keys)); } catch { /* private mode */ } };
 /** Another tab changed them. */
 export function onFavoritesChanged(then: (now: { favorites: string[]; home: string | null }) => void): () => void {
   const f = (e: StorageEvent) => { if (e.key === NAME || e.key === HOME || e.key === null) then({ favorites: readFavorites(), home: readHome() }); };

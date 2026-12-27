@@ -49,7 +49,7 @@ test('first visit: choose from a state, then change to another mountain', async 
   await expect(page.locator('.depth')).toHaveText('No snow depth here. There is no working sensor near Stowe, and the weather model is too far off to show.');
   await expect(page.locator('.huge')).toContainText('Modeled by Open-Meteo');
 
-  await page.getByRole('link', { name: 'All mountains' }).click();
+  await page.getByRole('link', { name: 'Find another mountain' }).click();
   await page.getByRole('link', { name: 'Vail' }).click();
   await expect(page).toHaveURL('/r/vail-us-co');
   await page.getByRole('button', { name: 'Make this my mountain' }).click();
@@ -121,6 +121,4 @@ test('old numbers are called old, and parked mountains are explained', async ({ 
   await expect(page.locator('.notice')).toContainText('These numbers are old. They were last updated Sunday at');
   await page.goto('/r/niseko-united-jp-01');
   await expect(page.locator('.notice')).toContainText('outside the United States and Canada');
-  await page.goto('/compare/alta-ski-area-us-ut/vail-us-co');
-  await expect(page.locator('.notice')).toContainText('Comparing mountains is being rebuilt');
 });

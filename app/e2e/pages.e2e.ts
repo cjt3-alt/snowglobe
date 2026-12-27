@@ -20,13 +20,17 @@ test('on GitHub Pages: links opened directly, reloads and Back stay inside /snow
   await page.goto(`${SITE}/`);
   await expect(alta).toBeVisible();
 
-  await page.getByRole('link', { name: 'All mountains' }).click();
+  await page.getByRole('link', { name: 'Choose' }).click();
+  await expect(page).toHaveURL(`${SITE}/choose`);
+  await expect.poll(() => page.locator('.band img').first().evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole('link', { name: 'Find another mountain' }).click();
   await expect(page).toHaveURL(`${SITE}/all`);
   await expect.poll(() => page.locator('.wall img').first().evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
   await page.goBack();
+  await page.goBack();
   await expect(page).toHaveURL(`${SITE}/`);
   await expect(alta).toBeVisible();
-  for (const [path, title] of [['about', 'About Snowglobe'], ['all', 'All mountains']]) {
+  for (const [path, title] of [['about', 'About Snowglobe'], ['choose', 'Where to ski'], ['all', 'All mountains']]) {
     expect((await page.goto(`${SITE}/${path}`))!.status()).toBe(200);
     await expect(page.getByRole('heading', { name: title! })).toBeVisible();
   }

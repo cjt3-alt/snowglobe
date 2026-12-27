@@ -24,6 +24,10 @@ export const Hours = z.object({
 });
 export type Hours = z.infer<typeof Hours>;
 
+/** `highC` and `gustKmh` are the warmest hour and the strongest gust from 8 am to 4 pm, at the forecast's height. Missing in files written before Choose, null when not known or already past. */
+export const ForecastDay = z.object({ date: z.iso.date(), cm: n, highC: n.optional(), gustKmh: n.optional() });
+export type ForecastDay = z.infer<typeof ForecastDay>;
+
 export const ResortDetail = z.object({
   key: z.string(), generatedAt: z.iso.datetime(),
   /** IANA zone, for local time and for cutting the forecast into local days. */
@@ -32,7 +36,7 @@ export const ResortDetail = z.object({
   forecast: z.object({
     sourceName: z.string(), observedAt: z.iso.datetime(), elevationM: z.number(),
     /** Local calendar days. The first covers only what is left of today. */
-    days: z.array(z.object({ date: z.iso.date(), cm: n })),
+    days: z.array(ForecastDay),
     /** Four local hours each, back to back. Missing in files written before 2026-12-27. */
     blocks: z.array(Block).optional(),
   }),

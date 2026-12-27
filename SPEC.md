@@ -842,7 +842,7 @@ Everything else can wait until those are in and used for a week.
 - **Morning updates:** hourly on the laptop plus a 5 am wake-up, from the day My mountain goes live. Until then once a day.
 
 ### 14.2 Order
-1. Data **[built]**. 2. My mountain and first visit **[built, live once merged and set up as in 14.6]**. 3. Choose. 4. Better snow readings for the East, Canada and California. 5. Where the snow should be best.
+1. Data **[built]**. 2. My mountain and first visit **[built, live once merged and set up as in 14.6]**. 3. Choose **[built on a branch, waits for the owner]**. 4. Better snow readings for the East, Canada and California. 5. Where the snow should be best.
 
 ### 14.3 The data
 - **The switch** is `focus` in `pipeline/data/scope.json`. Off, everything works as before. On, only `countries` without `exclude` are updated and uploaded, every resort is read at base, middle and summit, and each is due after 5.5 h, so four times a day. That is 644 x 3 x 4 = 7,728 calls a day. It is turned on in the same change as My mountain, because every other resort leaves the site with it.
@@ -859,9 +859,13 @@ Everything else can wait until those are in and used for a week.
 - **Which number leads:** last night, on the morning after it. Then the shortest of 24 hours, 2 days and 3 days that rounds to at least 1 inch. On a dry day, the 3 days with their 0. The others are listed below it.
 - **Season chart:** the sensor's days where it knows at least 90% of them, otherwise the model's. No total with over 10% of the days missing.
 - **What's open** follows 4.5.1: the resort's own report when it is about today, otherwise a link. `app/src/lib/reports.ts` holds the report pages found by hand; the rest link to the front page.
-- **First visit** ("Which mountain is yours?"): search, a state or province, or the 69 marks by region. Picking one makes it yours. `/all` is the same list later, and is the second tab until Choose is built.
+- **First visit** ("Which mountain is yours?"): search, a state or province, or the 69 marks by region. Picking one makes it yours. `/all` is the same list later, behind the search button in the header.
 - **Marks:** `app/src/marks`, our own drawings, never logos, always beside the name. Other resorts get a plain square in the region's color. **Before they go live, compare each with the resort's real logo.**
-- Addresses outside the US and Canada, and old compare links, open the list with a line that says why. Favorites and my mountain saved before the rebuild still work.
+- **Choose** (`/choose`, the second tab): up to five mountains side by side, one band of its picture each, for a first and last day within the 7-day forecast. After 4 pm the first day starts as tomorrow. It begins with my mountain and the others you keep; changing it there is saved on its own. Bars share one scale. You pick the one number that sorts: snow on the way by the last night, new snow in 3 days, least wind, coldest, or snow this season. No score. One sentence names the first, only from numbers shown; equal rounded numbers are a tie, and a mountain without a reading goes last and is counted as missing.
+- **The most snow** (lower on Choose): one of new in 3 days, coming in 3 days, since November 1, or on the ground (sensors only), for everywhere, a region, or within 100 or 200 miles of my mountain in a straight line. Solid bars are measured, cut bars modeled, and a line says they do not compare exactly. Hills under 4 lifts are left out until asked for.
+- **Wind and temperature for each day** (`gustKmh`, `highC` in the forecast days): strongest gust and warmest hour from 8 am to 4 pm, at mid-mountain, from the weather already downloaded. Until an update has written them, Choose does not offer those two.
+- `/compare/a/b` shows those mountains on Choose and leaves the reader's own list alone until they change something.
+- Addresses outside the US and Canada open the list with a line that says why. Favorites and my mountain saved before the rebuild still work.
 
 ### 14.5 The mountain pictures [built]
 - `npm run prints` draws them from Mapterhorn elevation tiles (zoom 12, kept in `pipeline/cache/elevation`) and the lifts in the geo file. Two per resort, wide and tall, about 80 KB together, plus `print/{slug}.json` with the lift lines and names to lay over them.

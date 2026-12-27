@@ -49,7 +49,7 @@ export function About() {
       </ul>
 
       <h2>Your privacy</h2>
-      <p>There is no account. Your mountain, the others you keep and your choice of inches or cm are saved in this browser only. Clearing the browser’s data removes them. Snowglobe itself collects nothing about you. The site is hosted by GitHub, which can see your internet address, as any website can. Nothing is loaded from anyone else.</p>
+      <p>There is no account. Your mountain, the others you keep or compare, and your choice of inches or cm are saved in this browser only. Clearing the browser’s data removes them. Snowglobe itself collects nothing about you. The site is hosted by GitHub, which can see your internet address, as any website can. Nothing is loaded from anyone else.</p>
     </main>
   );
 }

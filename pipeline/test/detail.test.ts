@@ -13,8 +13,16 @@ it('cuts the forecast into local days, and midnight belongs to the day before', 
   const t0 = Date.parse('2026-12-23T00:00:00Z'), time = Array.from({ length: 72 }, (_, i) => new Date(t0 + i * 3_600_000).toISOString().slice(0, 16));
   const flat = { ...loc, hourly: { ...loc.hourly, time, snowfall: time.map(() => 1) } };
   // 04:00Z is 21:00 in Denver: three hours of the 22nd are left, then full days.
-  expect(forecastDays(flat, 'America/Denver', now, 3)).toEqual([{ date: '2026-12-22', cm: 3 }, { date: '2026-12-23', cm: 24 }, { date: '2026-12-24', cm: 24 }]);
-  expect(forecastDays(flat, 'Asia/Tokyo', now, 1)).toEqual([{ date: '2026-12-23', cm: 11 }]);
+  expect(forecastDays(flat, 'America/Denver', now, 3)).toMatchObject([{ date: '2026-12-22', cm: 3 }, { date: '2026-12-23', cm: 24 }, { date: '2026-12-24', cm: 24 }]);
+  expect(forecastDays(flat, 'Asia/Tokyo', now, 1)).toMatchObject([{ date: '2026-12-23', cm: 11 }]);
+});
+it('gives the warmest hour and strongest gust while the lifts run, for hours still to come', () => {
+  const t0 = Date.parse('2026-12-23T00:00:00Z'), time = Array.from({ length: 72 }, (_, i) => new Date(t0 + i * 3_600_000).toISOString().slice(0, 16));
+  // In Denver, 15:00Z is 8 am and 23:00Z is 4 pm. The value is the hour of the day in UTC, so 4 pm is the most and the night is ignored.
+  const clock = { ...loc, hourly: { ...loc.hourly, time, snowfall: time.map(() => 0), temperature_2m: time.map((t) => (t.endsWith('T00:00') ? 99 : Number(t.slice(11, 13)) - 30)), wind_gusts_10m: time.map((t) => (t.endsWith('T15:00') ? 99 : Number(t.slice(11, 13)))) } };
+  const days = forecastDays(clock, 'America/Denver', now, 2);
+  expect(days[0]).toMatchObject({ date: '2026-12-22', highC: null, gustKmh: null }); // 9 pm: today's lifts have closed
+  expect(days[1]).toMatchObject({ date: '2026-12-23', highC: -7, gustKmh: 23 });
 });
 it('gives null for a forecast day with too many gaps', () => {
   const gaps = { ...loc, hourly: { ...loc.hourly, snowfall: loc.hourly.snowfall.map(() => null) } };

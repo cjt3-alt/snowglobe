@@ -85,7 +85,20 @@ export function forecastDays(loc: OpenMeteoLocation, tz: string, now: Date, coun
     if (v === null) d.missing++; else d.sum += v;
     days.set(date, d);
   });
-  return [...days].slice(0, count).map(([date, d]) => ({ date, cm: d.missing > d.hours * 0.1 ? null : +d.sum.toFixed(2) }));
+  return [...days].slice(0, count).map(([date, d]) => ({ date, cm: d.missing > d.hours * 0.1 ? null : +d.sum.toFixed(2), ...liftHours(loc, tz, end, date) }));
+}
+/** The warmest hour and strongest gust from 8 am to 4 pm on one local day, counting only hours still to come. */
+function liftHours(loc: OpenMeteoLocation, tz: string, end: number, date: string): { highC: number | null; gustKmh: number | null } {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }), at: number[] = [];
+  const noon = Date.parse(`${date}T12:00:00Z`);
+  loc.hourly.time.forEach((t, i) => {
+    const ms = Date.parse(`${t}:00Z`);
+    if (ms <= end || Math.abs(ms - noon) > 24 * HOUR) return;
+    const p = Object.fromEntries(f.formatToParts(ms).map((x) => [x.type, x.value])), hour = Number(p.hour);
+    if (`${p.year}-${p.month}-${p.day}` === date && hour > 8 && hour <= 16) at.push(i);
+  });
+  const most = (series: (number | null)[]) => { const known = at.flatMap((i) => series[i] ?? []); return !at.length || at.length - known.length > at.length * 0.1 ? null : +Math.max(...known).toFixed(1); };
+  return { highC: most(loc.hourly.temperature_2m), gustKmh: most(loc.hourly.wind_gusts_10m) };
 }
 
 export const BLOCK_HOURS = 4;

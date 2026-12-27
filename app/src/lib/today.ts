@@ -90,3 +90,4 @@ export function seasonOf(f: SeasonFile): Season | null {
 }
 export const dayTitle = (date: string, style: 'long' | 'short' = 'long') => new Intl.DateTimeFormat('en-US', { month: style, day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
 export const whole = (cm: number, units: Units) => Math.round(units === 'imperial' ? cmToIn(cm) : cm);
+export const windOf = (kmh: number, units: Units) => (units === 'imperial' ? `${Math.round(kmh / 1.609344)} mph` : `${Math.round(kmh)} km/h`);
