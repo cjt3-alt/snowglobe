@@ -353,8 +353,9 @@ Ship `NullReportedProvider`. A real one should slot in with no UI changes.
 
 | Status | Resorts |
 |---|---|
-| **Allowed:** no terms found | Whiteface, Revelstoke, Banff Sunshine, Telluride, Mt. Hood Meadows, Lake Louise, Jay Peak, SilverStar |
+| **Allowed:** no terms found | Revelstoke, Banff Sunshine, Telluride, Mt. Hood Meadows, Lake Louise, Jay Peak, SilverStar |
 | **Allowed once its linked copyright PDF is read** and found not to forbid it | Taos |
+| **Not allowed without permission:** its site refused our reader with HTTP 403 on the first visit, 2026-12-27 | Whiteface |
 | **Not allowed:** its robots.txt shuts out about 80 named bots | Mad River Glen |
 | **Not allowed:** mentions terms that could not be found | Sun Valley |
 | **Not allowed without written permission:** the terms forbid it | Vail Resorts, Alterra and Boyne resorts, Killington, Jackson Hole, Alta, Aspen Snowmass, Sun Peaks |
@@ -365,15 +366,16 @@ Rules for a reader:
 - **Check first.** Before building one, look again for terms and read robots.txt. Check both again each season. If terms that forbid it appear, or the resort asks us to stop, turn the reader off and go back to a link.
 - **Facts only:** lift and trail names, open or closed, groomed, counts and times. Never copy photos, maps, logos or written reports.
 - **Read lightly.** Only the public status page, no more often than the page changes, and slower if robots.txt asks for a delay. Never get around a login, a block or bot protection, and never call a hidden or undocumented endpoint.
+- **A refusal is a no.** HTTP 401, 403, 429 or 451 means the site is left alone for the rest of that day. If it refuses again the next day, take it off the list and keep the link. Never try again under another name or as a browser.
 - **Label it Reported,** name the resort, link to its page and show the page's own update time. If the page gives none, say when we read it and that the resort shows no update time.
 - **Fail to missing.** If the page changes, or a count does not add up, show nothing and link to the resort. Never show a closed lift as open.
 - The pipeline does the reading, never the browser. Tests use saved pages.
 
-**Built 2026-12-27: Whiteface and Revelstoke** (`pipeline/sources/resortSites.ts`). The parsing rules were tried against both live pages that day in a browser. **[verify]** on the laptop's first update that both sites also answer the pipeline, which calls itself `ski-status-reader/1.0`.
+**Built 2026-12-27: Revelstoke** (`pipeline/sources/resortSites.ts`). Its site answered the first real run that day. The pipeline calls itself `ski-status-reader/1.0`. A Whiteface reader is built too but paused: a plain request for the public page got HTTP 403, and we found no fault in the request.
 - **When:** `npm run update` reads each page at most once an hour from 5 am to 6 pm resort time, or once if that day has not been tried yet. Not from June to October. One request, no retries.
 - **Where it goes:** `open` in `detail/{slug}.json`, an `OpenReport` (`packages/shared/src/open.ts`). Null or missing means link only. The app must pass it through `openToday`, which drops a report that is not about today or was not read today, resort time.
-- **When it fails:** a page that cannot be understood, or refuses us, clears the report. After a network error the last one stays, with its own time, until its day ends. Either way the run records the error.
-- **Whiteface:** open lifts and open trails must match the counts at the top of the page, and so must the number of lifts. The page counts the scenic gondola ride as an open lift beside the gondola itself. We count that gondola once, so we can say 6 of 11 where the page says 7 of 11. Its list has 100 trails and its headline says 97; the total shown is the page's. Terrain parks are left out, because they repeat trails.
+- **When it fails:** a page that cannot be understood, or refuses us, clears the report. After a network error the last one stays, with its own time, until its day ends. Either way the run records it as `pageErrors`, which `npm run status` lists. It does not make the update count as failed.
+- **Whiteface (paused):** open lifts and open trails must match the counts at the top of the page, and so must the number of lifts. The page counts the scenic gondola ride as an open lift beside the gondola itself. We count that gondola once, so we can say 6 of 11 where the page says 7 of 11. Its list has 100 trails and its headline says 97; the total shown is the page's. Terrain parks are left out, because they repeat trails.
 - **Revelstoke:** the page lists sections of runs, so one run can appear in several, and three chairs but not the gondola. Totals are therefore null. "Marginal" counts as open and keeps its own status. The update time has no time zone, so it is passed on as written **[verify]** which zone it is.
 - **Terms checked again before building:** Whiteface's only policy is a privacy policy, a PDF that sets no rule on using the site's content. Revelstoke's "Privacy & Terms of Use" link opens a privacy policy with no terms of use in it. Neither robots.txt closes the page. Next check: autumn 2027.
 
@@ -795,7 +797,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 | **A8** | **Compared with normal:** "120% of usual for this date" at sensor resorts | Gives a depth number meaning | SNOTEL medians **[verify]**. Sensor resorts only |
 | **A9** | **My list:** 3 to 5 favorites side by side, with new snow and next 3 days | Choosing where to go this weekend | Favorites (M5), compare |
 | **A10** | **Morning email** for chosen resorts, only when snow passes an amount they set | True updates without opening the app | **Owner's decision.** Section 1 rules out alerts for v1. Needs a sending service and stored addresses |
-| **A11** | **What's open** at the allowed resorts: lifts, trails and grooming, with the resort named and the update time. Every other resort keeps a link | Half of "where should I ski?" | One reader per resort, see 4.5.1. Whiteface and Revelstoke are read since 2026-12-27; showing them is part of the rebuild (14) |
+| **A11** | **What's open** at the allowed resorts: lifts, trails and grooming, with the resort named and the update time. Every other resort keeps a link | Half of "where should I ski?" | One reader per resort, see 4.5.1. Revelstoke is read since 2026-12-27. Whiteface's site refused us; showing them is part of the rebuild (14) |
 
 ### B. More beautiful
 
@@ -838,7 +840,7 @@ Everything else can wait until those are in and used for a week.
 - **Two tabs: My mountain** (one pinned resort with everything about it) and **Choose** (two to five resorts side by side, and the best snow this season by region). A first visit picks a mountain by search or from a list by state and province.
 - **United States and Canada only for now.** Other resorts are parked: their addresses, saved weather and history are kept.
 - **No globe or Map screen for now.** Its code is parked, not deleted.
-- **What's open:** lifts, trails and grooming from the resort's own site where 4.5.1 allows it, with the resort's name and update time. Every other resort gets a link to its own report. Whiteface and Revelstoke are read so far. No data provider is being asked yet.
+- **What's open:** lifts, trails and grooming from the resort's own site where 4.5.1 allows it, with the resort's name and update time. Every other resort gets a link to its own report. Only Revelstoke is read so far. Whiteface's site refused us. No data provider is being asked yet.
 - **Morning updates:** hourly on the laptop plus a 5 am wake-up, from the day My mountain goes live. Until then once a day.
 
 ### 14.2 Order
