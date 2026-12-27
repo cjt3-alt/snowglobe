@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openToday, type OpenReport, type ResortIndex } from '@snowglobe/shared';
 import { parseOpenMeteo } from '../sources/openmeteo.ts';
-import { parseSite, ReadError, readSite, revelstoke, SITE_READERS, whiteface, zonedTime } from '../sources/resortSites.ts';
+import { parseSite, ReadError, readSite, RefusedError, revelstoke, SITE_READERS, whiteface, zonedTime } from '../sources/resortSites.ts';
 import { State } from '../state.ts';
 import { reportDue } from '../steps/due.ts';
 import { update, type Deps } from '../steps/update.ts';
@@ -67,6 +67,9 @@ it('reads at most hourly by day, once at other hours, and not in summer', () => 
   expect(reportDue(at('2026-12-27T14:00:00Z'), at('2026-12-27T15:00:00Z'), NY)).toBe(true);
   expect(reportDue(at('2026-12-27T22:30:00Z'), at('2026-12-28T00:30:00Z'), NY)).toBe(false);
   expect(reportDue(at('2026-12-27T22:30:00Z'), at('2026-12-28T06:00:00Z'), NY)).toBe(true);
+  // Refused at 9 am: not asked again until the next day.
+  expect(reportDue(at('2026-12-27T14:00:00Z'), at('2026-12-27T17:00:00Z'), NY, true)).toBe(false);
+  expect(reportDue(at('2026-12-27T14:00:00Z'), at('2026-12-28T12:00:00Z'), NY, true)).toBe(true);
   expect(reportDue(undefined, at('2026-07-04T14:00:00Z'), NY)).toBe(false);
 });
 it('visits once, and tells a refusal from a bad connection', async () => {
@@ -74,14 +77,15 @@ it('visits once, and tells a refusal from a bad connection', async () => {
   const ok = answer(200, white);
   expect((await readSite(whiteface, NOW)).lifts.open).toBe(2);
   expect(ok).toHaveBeenCalledTimes(1);
-  answer(403); await expect(readSite(whiteface, NOW)).rejects.toThrow(ReadError);
+  for (const no of [401, 403, 429]) { const f = answer(no); await expect(readSite(whiteface, NOW)).rejects.toThrow(RefusedError); expect(f).toHaveBeenCalledTimes(1); }
+  answer(404); await expect(readSite(whiteface, NOW)).rejects.not.toBeInstanceOf(RefusedError);
   answer(200, white, 'https://whiteface.com/login/'); await expect(readSite(whiteface, NOW)).rejects.toThrow(ReadError);
   const down = answer(503); await expect(readSite(whiteface, NOW)).rejects.not.toBeInstanceOf(ReadError);
   expect(down).toHaveBeenCalledTimes(1);
 });
-it('has a reader only for resorts with a published address', () => {
+it('visits only the resorts on the list, and not Whiteface, which refused us', () => {
   const slugs = JSON.parse(readFileSync(new URL('../data/slugs.json', import.meta.url), 'utf8'));
-  expect(Object.keys(SITE_READERS).map((k) => slugs[k])).toEqual(['whiteface-mountain-ski-center-us-ny', 'revelstoke-mountain-resort-ca-bc']);
+  expect(Object.keys(SITE_READERS).map((k) => slugs[k])).toEqual(['revelstoke-mountain-resort-ca-bc']);
 });
 
 let dir: string, state: State;
@@ -90,21 +94,28 @@ afterEach(() => { state.db.close(); rmSync(dir, { recursive: true }); });
 it('puts the report in the detail file, keeps it through a network error, and drops it when the page cannot be read', async () => {
   const loc = parseOpenMeteo(JSON.parse(fixture('openmeteo-alta-multi.json')))[0]!;
   const resort = (key: string, slug: string): ResortIndex => ({ key, slug, name: slug, center: [-73.9, 44.4], country: 'US', region: null, locality: null, minM: 370, maxM: 1400, lifts: 11, tier: 1 });
-  const resorts = [resort('way/428125408', 'whiteface'), resort('way/1', 'other')];
-  let now = NOW, read: Deps['readSite'] = async (reader, at): Promise<OpenReport> => parseSite(reader, white, at);
+  const resorts = [resort('way/475720359', 'revelstoke'), resort('way/1', 'other')];
+  let now = NOW, read: Deps['readSite'] = async (reader, at): Promise<OpenReport> => parseSite(reader, revel, at);
   const deps: Deps = { now: () => now, sleep: async () => {}, fetchStations: async () => [], fetchHourly: async () => new Map(), fetchPoints: async (p, spend) => { spend(p.length); return p.map(() => loc); }, readSite: (...a) => read(...a) };
   const go = () => update({ state, resorts, publicDir: `${dir}/`, deps }), detail = (s: string) => JSON.parse(readFileSync(join(dir, `detail/${s}.json`), 'utf8'));
   expect(await go()).toMatchObject({ published: true, error: null });
-  expect(detail('whiteface').open).toMatchObject({ readAt: '2026-12-27T19:00:00.000Z', lifts: { open: 2, total: 4 } });
+  expect(detail('revelstoke').open).toMatchObject({ readAt: '2026-12-27T19:00:00.000Z', lifts: { open: 1, total: null } });
   expect(detail('other')).not.toHaveProperty('open');
 
   now += H; read = async () => { throw new Error('offline'); };
-  expect((await go())!.error).toContain('whiteface: Error: offline');
-  expect(detail('whiteface').open.readAt).toBe('2026-12-27T19:00:00.000Z');
+  // The rest of the update still counts as a success.
+  expect(await go()).toMatchObject({ published: true, error: null, pageErrors: 'revelstoke: Error: offline' });
+  expect(detail('revelstoke').open.readAt).toBe('2026-12-27T19:00:00.000Z');
 
   now += H; read = async () => { throw new ReadError('Page changed: no lifts count'); };
   expect(await go()).toMatchObject({ attempted: 0, openMeteoCalls: 0, published: true });
-  expect(detail('whiteface').open).toBeNull();
+  expect(detail('revelstoke').open).toBeNull();
   now += H / 4;
   expect(await go()).toBeNull();
+
+  now += H; read = async () => { throw new RefusedError('HTTP 403'); };
+  expect(await go()).toMatchObject({ published: true, error: null, pageErrors: 'revelstoke: refused, Error: HTTP 403' });
+  now += H * 1.2; let asked = 0; read = async () => { asked++; throw new RefusedError('HTTP 403'); };
+  await go();
+  expect(asked).toBe(0);
 });

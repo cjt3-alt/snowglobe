@@ -18,12 +18,14 @@ export function dueWeather(resorts: ResortIndex[], times: Map<string, number>, n
 }
 /**
  * Whether to read a resort's own page now (SPEC.md 4.5.1): at most hourly from 5 am to 6 pm its time, or once if it was not tried yet today.
+ * A site that refused us today is left alone until tomorrow.
  * Never from June to October.
  */
-export function reportDue(triedAt: number | undefined, now: number, tz: string): boolean {
+export function reportDue(triedAt: number | undefined, now: number, tz: string, refused = false): boolean {
   const today = localDay(now, tz), month = +today.slice(5, 7);
   if (month >= 6 && month <= 10) return false;
   if (triedAt === undefined || localDay(triedAt, tz) !== today) return true;
+  if (refused) return false;
   const hour = +new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(now);
   return hour >= 5 && hour < 18 && now - triedAt >= 55 * 60_000;
 }

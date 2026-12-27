@@ -166,6 +166,8 @@ Calls used     ${LIMITS.map((l) => `${state.used(l.ms, now).toLocaleString('en-U
 Website        ${web.on ? `uploaded ${ago(web.at)}${web.error ? `, last try failed: ${web.error}` : ''}` : 'uploads are off'}
 Last 3 days    ${recent.length} runs, ${recent.filter((r) => r.error || (!r.published && !r.deferred)).length} with problems`);
   for (const r of recent.filter((r) => r.error || (!r.published && !r.deferred)).slice(-5)) console.log(`  ${r.at}  ${r.error ?? 'not published, under 90% covered'}`);
+  // Not a failed run, but worth knowing: a site that refuses us day after day should come off the list (SPEC.md 4.5.1).
+  for (const r of recent.filter((r) => r.pageErrors).slice(-3)) console.log(`  ${r.at}  resort page: ${r.pageErrors}`);
 }
 
 const commands: Record<string, () => unknown> = { resorts: resortsStep, geo: geoStep, snow: snowStep, update: updateStep, season: seasonStep, prints: printsStep, status: statusStep, schedule: () => schedule(), unschedule: () => schedule(true), upload: uploadStep };
