@@ -16,7 +16,7 @@ const dateIn = (tz: string) => {
  * Finished local days inside one weather download. It reaches back three days, so a day or two of missed runs still fills in.
  * The first date is dropped because the download starts partway through it.
  */
-export function modeledDays(loc: OpenMeteoLocation, tz: string, now: Date): Day[] {
+export function modeledDays(loc: { hourly: Pick<OpenMeteoLocation['hourly'], 'time' | 'snowfall' | 'snow_depth'> }, tz: string, now: Date): Day[] {
   const date = dateIn(tz), today = date(now.getTime()), days = new Map<string, { sum: number; hours: number; missing: number; depth: number | null }>();
   loc.hourly.time.forEach((t, i) => {
     // A value covers the hour that ENDS at t, so midnight belongs to the day before.

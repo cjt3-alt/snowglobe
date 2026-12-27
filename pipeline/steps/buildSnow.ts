@@ -1,4 +1,4 @@
-import { pickBest, type Reading, type SnowSummary } from '@snowglobe/shared';
+import { pickBest, type Overnight, type Reading, type SnowSummary } from '@snowglobe/shared';
 import type { modeledReadings } from '../sources/openmeteo.ts';
 import type { stationReadings } from '../sources/snotel.ts';
 import type { ReportedSnow } from '../sources/reported.ts';
@@ -8,6 +8,12 @@ import type { ReportedSnow } from '../sources/reported.ts';
  * New snow and the forecast still are.
  */
 const HIDDEN_DEPTH = 'No reliable depth here. The weather model is too far off to show';
+
+/** The sensor wins only for the same night: a weather download from yesterday describes another one. The newer night wins otherwise. */
+export function bestNight(modeled?: Overnight, station?: Overnight | null): Overnight | undefined {
+  if (!station || station.value === null) return modeled;
+  return modeled && modeled.from > station.from ? modeled : station;
+}
 
 export function mergeSnow(key: string, modeled: ReturnType<typeof modeledReadings>, station: ReturnType<typeof stationReadings>, reported?: ReportedSnow): SnowSummary {
   const best = (...r: (Reading | null | undefined)[]) => pickBest(r)!;

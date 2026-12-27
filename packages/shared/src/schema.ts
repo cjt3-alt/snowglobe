@@ -13,6 +13,13 @@ export const Reading = z.object({
 });
 export type Reading = z.infer<typeof Reading>;
 
+/** New snow from 4 pm yesterday to 8 am today, or to the latest reading before that. Local time. */
+export const Overnight = Reading.extend({ from: z.iso.datetime(), to: z.iso.datetime() });
+export type Overnight = z.infer<typeof Overnight>;
+/** All new snow since the season began. Null when over 10% of the days are not known. */
+export const SeasonTotal = Reading.extend({ from: z.iso.date() });
+export type SeasonTotal = z.infer<typeof SeasonTotal>;
+
 export const ResortIndex = z.object({
   key: z.string(),
   slug: z.string().regex(/^[a-z0-9-]+$/),
@@ -36,6 +43,9 @@ export const SnowSummary = z.object({
   new24: Reading, new48: Reading, new72: Reading,
   next72: Reading,
   depth: Reading,
+  /** Missing in files written before the rebuild, and in snow.json until the focus switch is on (SPEC.md 14). */
+  overnight: Overnight.optional(),
+  season: SeasonTotal.optional(),
 });
 export type SnowSummary = z.infer<typeof SnowSummary>;
 export const SnowFile = z.object({

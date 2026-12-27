@@ -4,14 +4,16 @@ import { parseArgs } from 'node:util';
 import { formatDepth, formatSnowfall, ResortsFile, type ResortIndex } from '@snowglobe/shared';
 import { metered, schedule } from './schedule.ts';
 import { ensureFiles, loadSkiAreas } from './sources/openskidata.ts';
+import { loadScope, shown } from './scope.ts';
 import { LIMITS, State } from './state.ts';
 import { buildResorts } from './steps/buildResorts.ts';
 import { buildGeo } from './steps/buildGeo.ts';
 import { mergeSnow } from './steps/buildSnow.ts';
 import { dataTime, dueWeather, RESORTS_EVERY } from './steps/due.ts';
 import { writeAllAtomic, writeAtomic } from './steps/publish.ts';
+import { fillSeason } from './steps/season.ts';
 import { setSite, site, upload, uploadIfDue } from './steps/site.ts';
-import { compareDepth, update } from './steps/update.ts';
+import { compareDepth, publish, update } from './steps/update.ts';
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const readJson = (p: string, fallback: unknown) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : fallback);
@@ -45,7 +47,9 @@ async function geoStep() {
   console.log(JSON.stringify({ files: all.length, runs: all.reduce((n, g) => n + g.runs.length, 0), lifts: all.reduce((n, g) => n + g.lifts.length, 0), noLifts: empty, noRuns: all.filter((g) => !g.runs.length).length, noBearing: all.filter((g) => g.bearing === null).length, totalMB: Math.round(bytes / 1048576), biggest: big, writeSeconds: Math.round((Date.now() - built) / 1000), seconds: Math.round((Date.now() - t0) / 1000) }));
 }
 
-const loadResorts = () => ResortsFile.parse(readJson(`${PUBLIC}resorts.json`, []));
+const SCOPE = loadScope();
+/** The resorts we work on now: all of them, or only the focus countries (data/scope.json). */
+const loadResorts = () => shown(SCOPE, ResortsFile.parse(readJson(`${PUBLIC}resorts.json`, [])));
 function record(log: unknown) { mkdirSync(OUT, { recursive: true }); appendFileSync(`${OUT}runs.jsonl`, JSON.stringify(log) + '\n'); console.log(JSON.stringify(log)); }
 
 /** Holds the lock for the whole command, so the hourly task and a run by hand never overlap. */
@@ -64,7 +68,7 @@ const updateStep = () => locked(async (state) => {
   const waiting = site(state).pending;
   setSite(state, { pending: false });
   await weekly(state, now);
-  const log = await update({ state, resorts: loadResorts(), publicDir: PUBLIC, overrides: readJson(`${DATA}station-overrides.json`, {}) });
+  const log = await update({ state, resorts: loadResorts(), publicDir: PUBLIC, scope: SCOPE, overrides: readJson(`${DATA}station-overrides.json`, {}) });
   if (!log) { console.log(`${new Date(now).toISOString()} nothing due`); setSite(state, { pending: waiting }); await uploadIfDue(state, () => upload({ ...SITE, ask: false }), Date.now()); return; }
   record(log);
   if (log.stationMatches) {
@@ -80,7 +84,7 @@ const updateStep = () => locked(async (state) => {
   await uploadIfDue(state, () => upload({ ...SITE, ask: false }), Date.now());
 });
 
-const SITE = { data: PUBLIC, gitDir: at('./cache/site.git') };
+const SITE = { data: PUBLIC, gitDir: at('./cache/site.git'), scope: SCOPE };
 /** Puts the site online now, and after every update from then on. --off stops the uploads; what is online stays. */
 const uploadStep = () => locked(async (state) => {
   if (args.off) { setSite(state, { on: false }); console.log('Uploads are off. What is online stays there.'); return; }
@@ -97,6 +101,18 @@ async function weekly(state: State, now: number) {
   try { args.refresh = true; await geoStep(); state.set('resortsAt', now); } catch (e) { console.error('Resort refresh failed, old files kept:', e); process.exitCode = 1; }
 }
 
+/** Fills this season's missing days from November 1, for the focus countries. Once is enough; run it again if it stopped at a limit. */
+const seasonStep = () => locked(async (state) => {
+  const { filled, ...log } = await fillSeason({ state, resorts: shown({ ...SCOPE, focus: true }, loadResorts()) });
+  console.log(JSON.stringify({ at: new Date().toISOString(), season: log }));
+  if (filled.size) {
+    const { published } = await publish(state, loadResorts(), PUBLIC, filled, Date.now(), SCOPE);
+    if (published) setSite(state, { pending: true });
+    await uploadIfDue(state, () => upload({ ...SITE, ask: false }), Date.now());
+  }
+  if (log.error) process.exitCode = 1;
+});
+
 /** Refreshes chosen resorts now, due or not, inside the same limits. */
 const snowStep = () => locked(async (state) => {
   const iso2: Record<string, string | null> = readJson(`${OUT}iso2.json`, {}), only = args.only?.split(','), resorts = loadResorts();
@@ -105,7 +121,7 @@ const snowStep = () => locked(async (state) => {
     .filter((r) => !only || only.includes(r.slug))
     .slice(0, args.limit ? Number(args.limit) : undefined);
   if (!force.length) throw new Error('No resorts matched. Run `npm run resorts` first, or check --region.');
-  record(await update({ state, resorts, force, publicDir: PUBLIC, overrides: readJson(`${DATA}station-overrides.json`, {}) }));
+  record(await update({ state, resorts, force, publicDir: PUBLIC, scope: SCOPE, overrides: readJson(`${DATA}station-overrides.json`, {}) }));
   if (args.table || force.length < 60) table(state, force);
 });
 
@@ -130,7 +146,7 @@ function statusStep() {
   const recent = runs.filter((r) => now - Date.parse(r.at) < 72 * H), blocked = state.get<number>('blockedUntil') ?? 0;
   console.log(`Last check     ${ago(state.get('checkedAt'))}
 Snow data      ${ago(dataTime(resorts, times) || null)} (90% of larger resorts are newer)
-Weather due    ${dueWeather(resorts, times, now).length} of ${resorts.length} resorts
+Weather due    ${dueWeather(resorts, times, now, SCOPE.focus).length} of ${resorts.length} resorts
 Stations       ${ago(state.get('stationsAt'))}
 Resort list    ${ago(state.get('resortsAt'))}
 History        ${h.first ? `${h.days} days for ${h.resorts.toLocaleString('en-US')} resorts, ${h.first} to ${h.last}` : 'nothing saved yet'}
@@ -140,7 +156,7 @@ Last 3 days    ${recent.length} runs, ${recent.filter((r) => r.error || (!r.publ
   for (const r of recent.filter((r) => r.error || (!r.published && !r.deferred)).slice(-5)) console.log(`  ${r.at}  ${r.error ?? 'not published, under 90% covered'}`);
 }
 
-const commands: Record<string, () => unknown> = { resorts: resortsStep, geo: geoStep, snow: snowStep, update: updateStep, status: statusStep, schedule: () => schedule(), unschedule: () => schedule(true), upload: uploadStep };
+const commands: Record<string, () => unknown> = { resorts: resortsStep, geo: geoStep, snow: snowStep, update: updateStep, season: seasonStep, status: statusStep, schedule: () => schedule(), unschedule: () => schedule(true), upload: uploadStep };
 const cmd = commands[positionals[0] ?? ''];
 if (cmd) await cmd();
-else { console.error('Usage: node pipeline/cli.ts update | status | schedule | unschedule | upload [--off] | resorts | geo [--refresh] | snow [--region US-UT] [--only slug,slug] [--limit 20] [--table]'); process.exitCode = 1; }
+else { console.error('Usage: node pipeline/cli.ts update | season | status | schedule | unschedule | upload [--off] | resorts | geo [--refresh] | snow [--region US-UT] [--only slug,slug] [--limit 20] [--table]'); process.exitCode = 1; }
