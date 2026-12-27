@@ -11,6 +11,7 @@ import { Search } from './features/search/Search.tsx';
 import { ShakeButton } from './features/shake/ShakeButton.tsx';
 import { closePage, openGlobe, openHome, startRouter, startsAtHome } from './router.ts';
 import { Legend } from './features/globe/Legend.tsx';
+import { link } from './lib/base.ts';
 import { loadResorts, loadSnow, STALE_MS } from './lib/data.ts';
 import { onFavoritesChanged } from './lib/favorites.ts';
 import { place } from './lib/format.ts';
@@ -45,7 +46,7 @@ export function App() {
     <main inert={about || !!compare} className={`${mapOk ? '' : 'flat'} ${resort ? 'has-panel' : ''}`}>
       {mapOk ? <Globe onUnavailable={unavailable} /> : <PlainList />}
       <header>
-        <h1><a href="/" onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openGlobe(); }}>Snowglobe</a></h1>
+        <h1><a href={link('/')} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openGlobe(); }}>Snowglobe</a></h1>
         {!resort && <ShakeButton />}
         <Search />
       </header>

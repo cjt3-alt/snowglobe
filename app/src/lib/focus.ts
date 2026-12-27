@@ -1,3 +1,5 @@
+import { link } from './base.ts';
+
 let row: string | null = null;
 /** Called when a resort is opened from the snow list, so closing it can go back to that row. */
 export const openedFromList = (slug: string) => { row = slug; };
@@ -6,7 +8,7 @@ export function returnFocus() {
   const slug = row;
   row = null;
   requestAnimationFrame(() => {
-    const el = (slug && document.querySelector<HTMLElement>(`.top a[href="/r/${slug}"]`)) || document.querySelector<HTMLElement>(matchMedia('(pointer: coarse)').matches ? 'h1 a' : '#search');
+    const el = (slug && document.querySelector<HTMLElement>(`.top a[href="${link(`/r/${slug}`)}"]`)) || document.querySelector<HTMLElement>(matchMedia('(pointer: coarse)').matches ? 'h1 a' : '#search');
     el?.focus({ preventScroll: !slug });
   });
 }

@@ -16,9 +16,9 @@ A globe of the world's ski resorts with snow numbers for each one. `SPEC.md` is 
 
 ## Never run in a cloud session
 
-`npm run update`, `snow`, `geo`, `resorts`, `schedule` or `unschedule`.
+`npm run update`, `upload`, `snow`, `geo`, `resorts`, `schedule` or `unschedule`.
 
-They belong to the owner's laptop, which updates the data every hour. The weather service refuses shared cloud addresses, and the resort files are a download of about 300 MB, allowed once a day. In the cloud, use the sample resorts and the saved responses in `pipeline/fixtures/`.
+They belong to the owner's laptop, which updates the data when the owner opens the project for the day. `upload` puts the website online from there. The weather service refuses shared cloud addresses, and the resort files are a download of about 300 MB, allowed once a day. In the cloud, use the sample resorts and the saved responses in `pipeline/fixtures/`.
 
 ## Data rules
 
@@ -37,5 +37,7 @@ They belong to the owner's laptop, which updates the data every hour. The weathe
 
 - Work on a branch. Ask the owner before opening or merging a pull request.
 - Build from SPEC.md section 13 only when the owner names the item.
-- Hosting on Cloudflare is tabled (2026-12-27). Don't start on it until the owner brings it back.
+- The site goes online with GitHub Pages (SPEC.md 5.6), not Cloudflare. Never make the repository public, turn on Pages or run the first `npm run upload` without the owner's yes to that step.
+- Everything committed here may be read by the public. No personal details, laptop paths or keys, in files or commit messages.
+- Addresses in the app go through `app/src/lib/base.ts`, because the site lives under `/snowglobe/`.
 - When something is built or decided, update SPEC.md in the same change.

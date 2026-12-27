@@ -1,5 +1,7 @@
+import { storageName } from './base.ts';
+
 /** Favorites live in this browser only, as stable resort keys. Slugs and the data's own ids are not used, so a weekly rebuild cannot lose them. */
-const NAME = 'favorites', HOME = 'home';
+const NAME = storageName('favorites'), HOME = storageName('home');
 export function parseFavorites(raw: string | null): string[] {
   try {
     const v: unknown = JSON.parse(raw ?? '[]');

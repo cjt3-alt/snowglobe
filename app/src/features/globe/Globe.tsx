@@ -1,5 +1,6 @@
 import type { Map as MapLibre, MapMouseEvent } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
+import { here } from '../../lib/base.ts';
 import { loadGeo, warm } from '../../lib/data.ts';
 import { openResort, startsAtHome } from '../../router.ts';
 import { globeRadius, startRotation } from '../../map/camera.ts';
@@ -80,7 +81,7 @@ export function Globe({ onUnavailable }: { onUnavailable: () => void }) {
       route();
     };
     const flight = createFlight(map);
-    let shown: string | null = null, opening = location.pathname.startsWith('/r/') || startsAtHome();
+    let shown: string | null = null, opening = here().startsWith('/r/') || startsAtHome();
     const route = () => {
       const { slug, resorts } = useStore.getState();
       if (slug === shown || !resorts || !map.getLayer('run-line')) return;

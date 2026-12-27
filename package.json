@@ -15,6 +15,7 @@
     "status": "node pipeline/cli.ts status",
     "schedule": "node pipeline/cli.ts schedule",
     "unschedule": "node pipeline/cli.ts unschedule",
+    "upload": "node pipeline/cli.ts upload",
     "test": "vitest run",
     "e2e": "playwright test",
     "typecheck": "tsc -p tsconfig.json",
