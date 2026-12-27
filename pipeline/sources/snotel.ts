@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ftToM, inToCm, type Reading } from '@snowglobe/shared';
+import { ftToM, inToCm, type Overnight, type Reading } from '@snowglobe/shared';
 import { getJson } from '../http.ts';
 
 const BASE = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1';
@@ -88,6 +88,38 @@ export function stationReadings(st: Station, series: StationSeries, now: Date) {
     return { ...base, value, note };
   };
   return { depth: { ...base, value: at(series.depth, 0) } satisfies Reading, new24: fresh(1), new48: fresh(2), new72: fresh(3) };
+}
+
+/** Last night's rise in depth at the sensor, between the same two times as the modeled figure. Never below zero: snow settles. */
+export function stationOvernight(st: Station, series: StationSeries, window: { from: number; to: number }, now: Date): Overnight | null {
+  const latest = series.depth.filter((s) => s.t <= now.getTime()).at(-1);
+  if (!latest) return null;
+  const to = Math.min(window.to, latest.t);
+  // Under three hours, both ends would be smoothed from the same readings.
+  if (to - window.from < 3 * HOUR) return null;
+  const value = sumIncreases([smoothedAt(series.depth, window.from), smoothedAt(series.depth, to)]), iso = new Date(to).toISOString();
+  return { value, kind: 'station', sourceName: `SNOTEL ${st.id} ${st.name}`, observedAt: iso, elevationM: Math.round(st.elevationM), note: 'Station estimate; settling makes it run low', from: new Date(window.from).toISOString(), to: iso };
+}
+
+/** Finished days from DAILY values. The value for a date is the reading at the end of that date. */
+export function parseDaily(json: unknown, from: string): Map<string, { day: string; newCm: number | null; depthCm: number | null; sweCm: number | null }[]> {
+  return new Map(z.array(DataRow).parse(json).map((row) => {
+    const get = (code: string) => new Map((row.data.find((d) => d.stationElement.elementCode === code)?.values ?? []).flatMap((v) => (typeof v.value === 'number' && v.value >= 0 ? [[v.date.slice(0, 10), inToCm(v.value)] as const] : [])));
+    const depth = get('SNWD'), swe = get('WTEQ'), days = [...new Set([...depth.keys(), ...swe.keys()])].filter((d) => d >= from).sort();
+    return [row.stationTriplet, days.map((day) => {
+      const before = new Date(Date.parse(day) - 24 * HOUR).toISOString().slice(0, 10), d = depth.get(day) ?? null, w = swe.get(day);
+      return { day, newCm: sumIncreases([depth.get(before) ?? null, d]), depthCm: d === null ? null : +d.toFixed(1), sweCm: w === undefined ? null : +w.toFixed(2) };
+    })];
+  }));
+}
+/** `today` is left out: it has no end yet. */
+export async function fetchDaily(stations: Station[], from: string, today: string) {
+  const back = (d: string) => new Date(Date.parse(d) - 24 * HOUR).toISOString().slice(0, 10), out: ReturnType<typeof parseDaily> = new Map();
+  for (let i = 0; i < stations.length; i += 50) {
+    const json = await getJson(`${BASE}/data?stationTriplets=${stations.slice(i, i + 50).map((s) => s.triplet).join()}&elements=SNWD,WTEQ&duration=DAILY&beginDate=${back(from)}&endDate=${back(today)}`);
+    for (const [k, v] of parseDaily(json, from)) out.set(k, v);
+  }
+  return out;
 }
 
 export const fetchStations = async () => parseStations(await getJson(`${BASE}/stations?stationTriplets=*:*:SNTL&elements=SNWD&activeOnly=true`));

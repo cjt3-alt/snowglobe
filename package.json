@@ -12,6 +12,7 @@
     "geo": "node pipeline/cli.ts geo",
     "snow": "node pipeline/cli.ts snow",
     "update": "node pipeline/cli.ts update",
+    "season": "node pipeline/cli.ts season",
     "status": "node pipeline/cli.ts status",
     "schedule": "node pipeline/cli.ts schedule",
     "unschedule": "node pipeline/cli.ts unschedule",

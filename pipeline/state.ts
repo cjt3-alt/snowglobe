@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Conditions, ResortDetail } from '@snowglobe/shared';
+import type { Conditions, Hours, Overnight, ResortDetail } from '@snowglobe/shared';
 import type { modeledReadings } from './sources/openmeteo.ts';
 import type { stationReadings } from './sources/snotel.ts';
 import type { HistoryRow } from './steps/history.ts';
@@ -9,8 +9,8 @@ import type { StationMatch } from './steps/matchStations.ts';
 
 const HOUR = 3_600_000;
 /** What one weather fetch gave for one resort, already reduced to readings that carry their own time. */
-export interface Weather { modeled: ReturnType<typeof modeledReadings>; forecast: ResortDetail['forecast']; mid: Conditions; summit: Conditions | null }
-export interface StationRow { match: StationMatch; readings: ReturnType<typeof stationReadings> }
+export interface Weather { modeled: ReturnType<typeof modeledReadings>; forecast: ResortDetail['forecast']; mid: Conditions; summit: Conditions | null; base?: Conditions | null; overnight?: Overnight; hours?: Hours }
+export interface StationRow { match: StationMatch; readings: ReturnType<typeof stationReadings>; overnight?: Overnight | null }
 
 /** Our own ceilings, under Open-Meteo's 5,000 / 10,000 / 300,000. Windows roll, which is stricter than a calendar day. */
 export const LIMITS = [{ name: 'hour', ms: HOUR, max: 4_500 }, { name: 'day', ms: 24 * HOUR, max: 9_000 }, { name: 'month', ms: 30 * 24 * HOUR, max: 280_000 }] as const;
@@ -73,8 +73,14 @@ export class State {
       new_cm = COALESCE(excluded.new_cm, new_cm), depth_cm = COALESCE(excluded.depth_cm, depth_cm), swe_cm = COALESCE(excluded.swe_cm, swe_cm)`);
     this.tx(() => { for (const r of rows) if (r.newCm !== null || r.depthCm !== null || r.sweCm !== null) q.run(r.key, r.day, r.kind, r.newCm, r.depthCm, r.sweCm); });
   }
-  history(key: string): HistoryRow[] {
-    return this.db.prepare('SELECT * FROM history WHERE key = ? ORDER BY day, kind').all(key)
+  /** For days fetched afterwards. Only fills gaps: whatever is already saved wins. */
+  fillHistory(rows: HistoryRow[]) {
+    const q = this.db.prepare(`INSERT INTO history VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET
+      new_cm = COALESCE(new_cm, excluded.new_cm), depth_cm = COALESCE(depth_cm, excluded.depth_cm), swe_cm = COALESCE(swe_cm, excluded.swe_cm)`);
+    this.tx(() => { for (const r of rows) if (r.newCm !== null || r.depthCm !== null || r.sweCm !== null) q.run(r.key, r.day, r.kind, r.newCm, r.depthCm, r.sweCm); });
+  }
+  history(key: string, from = ''): HistoryRow[] {
+    return this.db.prepare('SELECT * FROM history WHERE key = ? AND day >= ? ORDER BY day, kind').all(key, from)
       .map((r) => ({ key, day: r.day as string, kind: r.kind as HistoryRow['kind'], newCm: r.new_cm as number | null, depthCm: r.depth_cm as number | null, sweCm: r.swe_cm as number | null }));
   }
   /** The first forecast made each day, starting with that day, to check later against what a sensor measured. */

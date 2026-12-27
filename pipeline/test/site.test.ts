@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { WORLD } from '../scope.ts';
 import { State } from '../state.ts';
 import { addPages, address, copyData, push, setSite, site, uploadIfDue } from '../steps/site.ts';
 
@@ -24,9 +25,9 @@ it('copies only published files, without modeled depth', () => {
   const niseko = 'in/detail/niseko-united-jp-01.json', d = json(niseko);
   d.summary.depth.value = 99;
   writeFileSync(join(dir, niseko), JSON.stringify(d));
-  const slugs = copyData(join(dir, 'in'), join(dir, 'out'), 8);
+  const slugs = copyData(join(dir, 'in'), join(dir, 'out'), WORLD, 8);
   expect(slugs).toHaveLength(8);
-  expect(readdirSync(join(dir, 'out')).sort()).toEqual(['detail', 'geo', 'resorts.json', 'snow.json']);
+  expect(readdirSync(join(dir, 'out')).sort()).toEqual(['detail', 'geo', 'resorts.json', 'season', 'snow.json']);
   expect(readdirSync(join(dir, 'out/detail')).sort()).toEqual(slugs.map((s) => `${s}.json`).sort());
   expect(json('out/detail/niseko-united-jp-01.json').summary.depth.value).toBeNull();
 });
@@ -34,7 +35,7 @@ it('refuses sample data and unfinished data', () => {
   expect(() => copyData(SAMPLE, join(dir, 'out'))).toThrow('sample data');
   cpSync(SAMPLE, join(dir, 'in'), { recursive: true });
   rmSync(join(dir, 'in/detail/vail-us-co.json'));
-  expect(() => copyData(join(dir, 'in'), join(dir, 'out'), 8)).toThrow('Only 7 of 8 resorts have detail data');
+  expect(() => copyData(join(dir, 'in'), join(dir, 'out'), WORLD, 8)).toThrow('Only 7 of 8 resorts have detail data');
 });
 it('replaces the branch with a single commit each time, and leaves other branches alone', async () => {
   const remote = join(dir, 'remote.git'), web = join(dir, 'web'), git = (...a: string[]) => execFileSync('git', ['--git-dir', remote, ...a], { encoding: 'utf8' }).trim();

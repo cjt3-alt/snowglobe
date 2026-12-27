@@ -1,16 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import tzlookup from '@photostructure/tz-lookup';
-import { ResortDetail, SnowFile, type ResortIndex, type SnowSummary } from '@snowglobe/shared';
+import { ResortDetail, SnowFile, type Place, type ResortIndex, type SnowSummary } from '@snowglobe/shared';
 import { QuotaError, sleep as realSleep } from '../http.ts';
-import { BATCH, conditionsAt, fetchPoints, forecastBlocks, forecastDays, modeledReadings, paceMs, type Point } from '../sources/openmeteo.ts';
+import { BATCH, conditionsAt, fetchPoints, forecastBlocks, forecastDays, hourlyAt, modeledOvernight, modeledReadings, nightWindow, paceMs, type Point } from '../sources/openmeteo.ts';
 import { NullReportedProvider } from '../sources/reported.ts';
-import { fetchHourly, fetchStations, stationReadings } from '../sources/snotel.ts';
+import { fetchHourly, fetchStations, stationOvernight, stationReadings } from '../sources/snotel.ts';
+import { inScope, WORLD, type Scope } from '../scope.ts';
 import { BudgetError, type State, type StationRow, type Weather } from '../state.ts';
-import { mergeSnow } from './buildSnow.ts';
-import { batches, cost, COVERED, dataTime, dueWeather, STATIONS_EVERY } from './due.ts';
+import { bestNight, mergeSnow } from './buildSnow.ts';
+import { batches, COVERED, dataTime, dueWeather, places, STATIONS_EVERY } from './due.ts';
 import { modeledDays, stationDays, type HistoryRow } from './history.ts';
 import { matchStation, type StationOverrides } from './matchStations.ts';
 import { publishSnow, writeAllAtomic } from './publish.ts';
+import { seasonOf, seasonStart } from './season.ts';
 
 const HOUR = 3_600_000, STATION_MAX_AGE = 6 * HOUR;
 /** The network and the clock, replaceable in tests. */
@@ -23,9 +25,9 @@ export interface RunLog {
 }
 
 /** Fetches whatever is due (or `force`), saves it, and publishes from everything saved. Returns null when nothing was due. */
-export async function update(o: { state: State; resorts: ResortIndex[]; publicDir: string; overrides?: StationOverrides; force?: ResortIndex[]; deps?: Deps }): Promise<RunLog | null> {
-  const { state, resorts } = o, d = o.deps ?? live, t0 = d.now(), errors: string[] = [];
-  const want = o.force ?? dueWeather(resorts, state.weatherTimes(), t0);
+export async function update(o: { state: State; resorts: ResortIndex[]; publicDir: string; overrides?: StationOverrides; force?: ResortIndex[]; deps?: Deps; scope?: Scope }): Promise<RunLog | null> {
+  const { state, resorts } = o, d = o.deps ?? live, scope = o.scope ?? WORLD, t0 = d.now(), errors: string[] = [];
+  const want = o.force ?? dueWeather(resorts, state.weatherTimes(), t0, scope.focus);
   const stationsDue = t0 - (state.get<number>('stationsAt') ?? 0) >= STATIONS_EVERY;
   if (!want.length && !stationsDue) return null;
   const callsBefore = state.used(24 * HOUR, t0);
@@ -44,8 +46,8 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
   const id = state.get<{ id: string }>('lock')?.id ?? randomUUID();
   const done: string[] = [], matched = new Set(state.stations().keys());
   let lost = false, failed = 0, inARow = 0, handled = 0;
-  for (const batch of batches(want, BATCH)) {
-    const began = d.now(), points = batch.flatMap(toPoints);
+  for (const batch of batches(want, BATCH, scope.focus)) {
+    const began = d.now(), points = batch.flatMap((r) => toPoints(r, scope.focus));
     if (!state.lock(id, began)) { lost = true; errors.push('Another run took over'); break; }
     try {
       const got = await d.fetchPoints(points.map((p) => p.point), (n) => state.spend(n, d.now()));
@@ -53,11 +55,12 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
       const rows = new Map<string, Weather>(), history: HistoryRow[] = [];
       got.forEach((loc, i) => {
         if (!loc) return;
-        const { r, summit, point } = points[i]!, now = new Date(at), conditions = conditionsAt(loc, point.elevationM, now), tz = tzlookup(r.center[1], r.center[0]);
-        if (summit) { const row = rows.get(r.key); if (row) row.summit = conditions; return; }
+        const { r, place, point } = points[i]!, now = new Date(at), conditions = conditionsAt(loc, point.elevationM, now), tz = tzlookup(r.center[1], r.center[0]);
+        const hours = hourlyAt(loc, place, point.elevationM, tz, now);
+        if (place !== 'mid') { const row = rows.get(r.key); if (row) { row[place] = conditions; row.hours!.places.push(...hours.places); } return; }
         const modeled = modeledReadings(loc, now);
         for (const day of modeledDays(loc, tz, now)) history.push({ key: r.key, kind: 'modeled', ...day });
-        rows.set(r.key, { modeled, mid: conditions, summit: null, forecast: { sourceName: 'Open-Meteo', observedAt: modeled.next72.observedAt, elevationM: Math.round(loc.elevation), days: forecastDays(loc, tz, now), blocks: forecastBlocks(loc, tz, now) } });
+        rows.set(r.key, { modeled, mid: conditions, summit: null, forecast: { sourceName: 'Open-Meteo', observedAt: modeled.next72.observedAt, elevationM: Math.round(loc.elevation), days: forecastDays(loc, tz, now), blocks: forecastBlocks(loc, tz, now) }, overnight: modeledOvernight(loc, tz, now), hours });
       });
       state.saveWeather([...rows].map(([k, w]) => [k, at, w]));
       state.saveHistory(history);
@@ -86,7 +89,7 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
   }
 
   // A run that lost its lock leaves publishing to the one that holds it.
-  const end = d.now(), out = lost ? { published: false, dataTime: null } : await publish(o.state, resorts, o.publicDir, new Set(done), end);
+  const end = d.now(), out = lost ? { published: false, dataTime: null } : await publish(o.state, resorts, o.publicDir, new Set(done), end, scope);
   const log: RunLog = {
     at: new Date(t0).toISOString(), attempted: want.length, succeeded: done.length, failed, deferred: want.length - done.length - failed, stationMatches,
     openMeteoCalls: state.used(24 * HOUR, t0) - callsBefore, seconds: Math.round((end - t0) / 1000), ...out, error: errors.length ? [...new Set(errors)].join(' | ').slice(0, 1000) : null,
@@ -95,9 +98,9 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
 }
 const at0 = (ms: number) => new Date(ms).setUTCHours(0, 0, 0, 0);
 
-function toPoints(r: ResortIndex): { r: ResortIndex; summit: boolean; point: Point }[] {
-  const at = (elevationM: number, summit: boolean) => ({ r, summit, point: { lat: r.center[1], lng: r.center[0], elevationM } });
-  return [at((r.minM + r.maxM) / 2, false), ...(cost(r) === 2 ? [at(r.maxM, true)] : [])];
+function toPoints(r: ResortIndex, focus: boolean): { r: ResortIndex; place: Place; point: Point }[] {
+  const height = { base: r.minM, mid: (r.minM + r.maxM) / 2, summit: r.maxM };
+  return places(r, focus).map((place) => ({ r, place, point: { lat: r.center[1], lng: r.center[0], elevationM: height[place] } }));
 }
 
 async function loadStations(resorts: ResortIndex[], ov: StationOverrides, d: Deps): Promise<{ rows: Map<string, StationRow>; history: HistoryRow[] }> {
@@ -111,30 +114,37 @@ async function loadStations(resorts: ResortIndex[], ov: StationOverrides, d: Dep
     return s ? stationDays(s, zone.get(key)!, now).map((day): HistoryRow => ({ key, kind: 'station', ...day })) : [];
   });
   const rows = new Map(matches.map(({ key, match }): [string, StationRow] => {
-    const s = series.get(match.triplet);
-    return [key, { match, readings: s ? stationReadings(byId.get(match.triplet)!, s, now) : null }];
+    const s = series.get(match.triplet), st = byId.get(match.triplet)!;
+    return [key, { match, readings: s ? stationReadings(st, s, now) : null, overnight: s ? stationOvernight(st, s, nightWindow(zone.get(key)!, now), now) : null }];
   }));
   return { rows, history };
 }
 
 /** Rebuilds the published files from saved state. Under 90% coverage, snow.json stays as it was. */
-export async function publish(state: State, resorts: ResortIndex[], dir: string, changed: Set<string>, now: number): Promise<{ published: boolean; dataTime: string | null }> {
+export async function publish(state: State, resorts: ResortIndex[], dir: string, changed: Set<string>, now: number, scope: Scope = WORLD): Promise<{ published: boolean; dataTime: string | null }> {
   const weather = state.weather(), stations = state.stations(), reports = await NullReportedProvider.fetchReports(resorts.map((r) => r.key));
-  const summaries: SnowSummary[] = [], details: [string, unknown][] = [];
+  const summaries: SnowSummary[] = [], details: [string, unknown][] = [], seasons: [string, unknown][] = [];
   let covered = 0;
   for (const r of resorts) {
     const row = weather.get(r.key);
     if (!row) continue;
     if (now - row.at < COVERED) covered++;
     const s = stations.get(r.key), usable = s?.readings && now - Date.parse(s.readings.depth.observedAt) <= STATION_MAX_AGE ? s.readings : null;
-    const summary = mergeSnow(r.key, row.w.modeled, usable, reports.get(r.key));
-    summaries.push(summary);
-    if (changed.has(r.key) || s) details.push([`${r.slug}.json`, ResortDetail.parse({
-      key: r.key, generatedAt: new Date(row.at).toISOString(), tz: tzlookup(r.center[1], r.center[0]), summary,
-      forecast: row.w.forecast, mid: row.w.mid, summit: row.w.summit, station: usable ? s!.match : null,
+    const tz = tzlookup(r.center[1], r.center[0]), rewrite = changed.has(r.key) || s, wanted = inScope(scope, r) && (scope.focus || rewrite);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    const season = wanted ? seasonOf(r.key, state.history(r.key, seasonStart(today) ?? today), today, s ? (s.readings?.depth.sourceName ?? s.match.name) : null) : null;
+    const plain = mergeSnow(r.key, row.w.modeled, usable, reports.get(r.key)), overnight = bestNight(row.w.overnight, usable ? s!.overnight : null);
+    const summary: SnowSummary = { ...plain, ...(overnight ? { overnight } : {}), ...(season ? { season: season.total } : {}) };
+    // The site before the rebuild downloads this file for every resort and does not read the new fields.
+    summaries.push(scope.focus ? summary : plain);
+    if (season && rewrite) seasons.push([`${r.slug}.json`, season.file]);
+    if (rewrite) details.push([`${r.slug}.json`, ResortDetail.parse({
+      key: r.key, generatedAt: new Date(row.at).toISOString(), tz, summary,
+      forecast: row.w.forecast, mid: row.w.mid, summit: row.w.summit, base: row.w.base ?? null, ...(row.w.hours ? { hours: row.w.hours } : {}), station: usable ? s!.match : null,
     } satisfies ResortDetail)]);
   }
   await writeAllAtomic(`${dir}detail`, details);
+  await writeAllAtomic(`${dir}season`, seasons);
   const time = dataTime(resorts, new Map([...weather].map(([k, v]) => [k, v.at])));
   const generatedAt = new Date(time).toISOString();
   const published = publishSnow(`${dir}snow.json`, SnowFile.parse({ generatedAt, resorts: summaries }), covered, resorts.length);
