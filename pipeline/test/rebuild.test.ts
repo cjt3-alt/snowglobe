@@ -79,7 +79,7 @@ let dir: string, state: State, now: number;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'snowglobe-')); state = new State(':memory:'); now = Date.parse('2026-12-23T13:10:00Z'); vi.spyOn(console, 'log').mockImplementation(() => {}); });
 afterEach(() => { state.db.close(); rmSync(dir, { recursive: true }); vi.restoreAllMocks(); });
 const file = (p: string) => JSON.parse(readFileSync(join(dir, p), 'utf8'));
-const deps: Deps = { now: () => now, sleep: async () => {}, fetchStations: async () => [], fetchHourly: async () => new Map(), fetchPoints: async (p, spend) => { spend(p.length); return p.map(() => loc); } };
+const deps: Deps = { now: () => now, sleep: async () => {}, fetchStations: async () => [], fetchHourly: async () => new Map(), readSite: async () => { throw new Error('No reader in this test'); }, fetchPoints: async (p, spend) => { spend(p.length); return p.map(() => loc); } };
 
 const pastDeps = (o: Partial<typeof live> = {}): typeof live => ({
   now: () => now, sleep: async () => {}, fetchStations: async () => [], fetchDaily: async () => new Map(),

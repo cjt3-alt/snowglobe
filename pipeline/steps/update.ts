@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import tzlookup from '@photostructure/tz-lookup';
-import { ResortDetail, SnowFile, type Place, type ResortIndex, type SnowSummary } from '@snowglobe/shared';
+import { ResortDetail, SnowFile, type OpenReport, type Place, type ResortIndex, type SnowSummary } from '@snowglobe/shared';
 import { QuotaError, sleep as realSleep } from '../http.ts';
 import { BATCH, conditionsAt, fetchPoints, forecastBlocks, forecastDays, hourlyAt, modeledOvernight, modeledReadings, nightWindow, paceMs, type Point } from '../sources/openmeteo.ts';
 import { NullReportedProvider } from '../sources/reported.ts';
+import { ReadError, readSite, SITE_READERS } from '../sources/resortSites.ts';
 import { fetchHourly, fetchStations, stationOvernight, stationReadings } from '../sources/snotel.ts';
 import { inScope, WORLD, type Scope } from '../scope.ts';
 import { BudgetError, type State, type StationRow, type Weather } from '../state.ts';
 import { bestNight, mergeSnow } from './buildSnow.ts';
-import { batches, COVERED, dataTime, dueWeather, places, STATIONS_EVERY } from './due.ts';
+import { batches, COVERED, dataTime, dueWeather, places, reportDue, STATIONS_EVERY } from './due.ts';
 import { modeledDays, stationDays, type HistoryRow } from './history.ts';
 import { matchStation, type StationOverrides } from './matchStations.ts';
 import { publishSnow, writeAllAtomic } from './publish.ts';
@@ -16,7 +17,7 @@ import { seasonOf, seasonStart } from './season.ts';
 
 const HOUR = 3_600_000, STATION_MAX_AGE = 6 * HOUR;
 /** The network and the clock, replaceable in tests. */
-export const live = { fetchPoints, fetchStations, fetchHourly, sleep: realSleep, now: () => Date.now() };
+export const live = { fetchPoints, fetchStations, fetchHourly, readSite, sleep: realSleep, now: () => Date.now() };
 export type Deps = typeof live;
 
 export interface RunLog {
@@ -29,7 +30,8 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
   const { state, resorts } = o, d = o.deps ?? live, scope = o.scope ?? WORLD, t0 = d.now(), errors: string[] = [];
   const want = o.force ?? dueWeather(resorts, state.weatherTimes(), t0, scope.focus);
   const stationsDue = t0 - (state.get<number>('stationsAt') ?? 0) >= STATIONS_EVERY;
-  if (!want.length && !stationsDue) return null;
+  const saved = openReports(state), reportsDue = resorts.filter((r) => SITE_READERS[r.key] && reportDue(saved[r.key]?.triedAt, t0, SITE_READERS[r.key]!.tz));
+  if (!want.length && !stationsDue && !reportsDue.length) return null;
   const callsBefore = state.used(24 * HOUR, t0);
 
   let stationMatches: number | null = null;
@@ -41,6 +43,14 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
       state.set('stationsAt', t0);
       stationMatches = rows.size;
     } catch (e) { errors.push(`SNOTEL: ${e}`); }
+  }
+
+  for (const r of reportsDue) {
+    // A page we cannot understand clears what we had. After a network error the last report stays, with its own time, for the rest of its day.
+    let report = saved[r.key]?.report ?? null;
+    try { report = await d.readSite(SITE_READERS[r.key]!, d.now()); } catch (e) { if (e instanceof ReadError) report = null; errors.push(`${r.slug}: ${e}`); }
+    saved[r.key] = { triedAt: t0, report };
+    state.set('openReports', saved);
   }
 
   const id = state.get<{ id: string }>('lock')?.id ?? randomUUID();
@@ -89,7 +99,7 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
   }
 
   // A run that lost its lock leaves publishing to the one that holds it.
-  const end = d.now(), out = lost ? { published: false, dataTime: null } : await publish(o.state, resorts, o.publicDir, new Set(done), end, scope);
+  const end = d.now(), out = lost ? { published: false, dataTime: null } : await publish(o.state, resorts, o.publicDir, new Set([...done, ...reportsDue.map((r) => r.key)]), end, scope);
   const log: RunLog = {
     at: new Date(t0).toISOString(), attempted: want.length, succeeded: done.length, failed, deferred: want.length - done.length - failed, stationMatches,
     openMeteoCalls: state.used(24 * HOUR, t0) - callsBefore, seconds: Math.round((end - t0) / 1000), ...out, error: errors.length ? [...new Set(errors)].join(' | ').slice(0, 1000) : null,
@@ -120,9 +130,12 @@ async function loadStations(resorts: ResortIndex[], ov: StationOverrides, d: Dep
   return { rows, history };
 }
 
+/** The last report from each resort's own page, and when we last tried. */
+const openReports = (state: State) => state.get<Record<string, { triedAt: number; report: OpenReport | null }>>('openReports') ?? {};
+
 /** Rebuilds the published files from saved state. Under 90% coverage, snow.json stays as it was. */
 export async function publish(state: State, resorts: ResortIndex[], dir: string, changed: Set<string>, now: number, scope: Scope = WORLD): Promise<{ published: boolean; dataTime: string | null }> {
-  const weather = state.weather(), stations = state.stations(), reports = await NullReportedProvider.fetchReports(resorts.map((r) => r.key));
+  const weather = state.weather(), stations = state.stations(), opens = openReports(state), reports = await NullReportedProvider.fetchReports(resorts.map((r) => r.key));
   const summaries: SnowSummary[] = [], details: [string, unknown][] = [], seasons: [string, unknown][] = [];
   let covered = 0;
   for (const r of resorts) {
@@ -141,6 +154,7 @@ export async function publish(state: State, resorts: ResortIndex[], dir: string,
     if (rewrite) details.push([`${r.slug}.json`, ResortDetail.parse({
       key: r.key, generatedAt: new Date(row.at).toISOString(), tz, summary,
       forecast: row.w.forecast, mid: row.w.mid, summit: row.w.summit, base: row.w.base ?? null, ...(row.w.hours ? { hours: row.w.hours } : {}), station: usable ? s!.match : null,
+      ...(SITE_READERS[r.key] ? { open: opens[r.key]?.report ?? null } : {}),
     } satisfies ResortDetail)]);
   }
   await writeAllAtomic(`${dir}detail`, details);
