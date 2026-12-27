@@ -101,6 +101,20 @@ h1 a { text-decoration: none; }
 .next i { background: repeating-linear-gradient(135deg, #4F93C4 0 2px, #E3EDF2 2px 6px); outline: 1px solid #4F93C4; outline-offset: -1px; }
 .strip em { grid-column: 2; font: 650 13px var(--text); color: var(--patrol); justify-self: start; margin-left: -12px; }
 
+/* The next 48 hours. One column per block, and every row uses the same columns. */
+.times { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 12px 0 6px; text-align: center; font-size: 13px; line-height: 1.3; }
+.times > .row { grid-column: 1 / -1; margin: 10px 0 1px; text-align: left; color: var(--spruce); }
+.times > .row:first-child { margin-top: 0; }
+.times > b { font: 650 15px/1.3 var(--sign); align-self: end; }
+.times > .bar { height: 56px; display: grid; align-items: end; justify-items: center; border-bottom: 1px solid var(--spruce); }
+.times i { width: 70%; background: repeating-linear-gradient(135deg, #4F93C4 0 2px, #E3EDF2 2px 6px); outline: 1px solid #4F93C4; outline-offset: -1px; }
+.times > .hour, .times > .day { text-align: left; white-space: nowrap; min-height: 1.3em; border-left: 1px solid transparent; padding-left: 3px; }
+.times > .hour { padding-top: 4px; }
+.times > .hour.tick { border-color: var(--spruce); }
+.times > .hour.now { color: var(--patrol); font-weight: 650; border-left: 2px solid var(--patrol); }
+.times > .day { font-weight: 650; }
+.times > .day.tick { border-color: var(--shade); }
+
 .conditions { position: relative; width: 100%; border-collapse: collapse; }
 .conditions th, .conditions td { text-align: right; padding: 7px 0; font-weight: 400; vertical-align: top; }
 .conditions th:first-child { text-align: left; }
@@ -247,4 +261,4 @@ h1 { font-size: 36px; line-height: 1; font-weight: 750; }
   header { top: 12px; }
   .legend { bottom: 12px; max-height: calc(100% - 136px); overflow: auto; }
 }
-@media (max-width: 359px) { h1 { font-size: 28px; line-height: 36px; } }
+@media (max-width: 359px) { h1 { font-size: 28px; line-height: 36px; } .times { overflow: clip; } .times > .day { padding-left: 0; border: 0; } }

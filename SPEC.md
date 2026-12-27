@@ -83,6 +83,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, small fixes (section 13 C).** Clearer day labels, shorter station names, plainer freezing level, a plain zero and a shorter phone legend.
 - **Dec 23, my mountain (A1).** Mark one favorite and the app opens there. See 2.3. Merged into `main`. 93 tests pass.
 - **Dec 27, spec corrected.** Checked against `main` and the five merged pull requests. Added `CLAUDE.md`. No app or pipeline code changed.
+- **Dec 27, when it snows (A6).** See 2.3 and 5.3. Alta's sample blocks come from the saved real download; the other seven samples have none, which is how an older file looks. Not yet seen with live data.
 
 ---
 
@@ -146,6 +147,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 3. **The big number.** With 1 in (2.54 cm) or more in 72 h, new snow leads and depth is second. Otherwise depth leads. Where there is no depth, new snow always leads. Each has its own source label **[built]**.
 4. **Snow stake** (section 7.4): depth plus 24/48/72 h.
 5. Past 3 days and next 7 days as one continuous bar strip, with "now" marked. Past solid, forecast hatched.
+   - Below it, **"When it snows"**: the next 48 hours in 4-hour blocks of local time, with snow, temperature, wind and strongest gusts at mid-mountain, always modeled. A sentence says how much, until when, and in which hours most of it falls (the shortest stretch with at least 60%). The first block is the one we are in, so it can include hours that have passed. A missing value shows "n/a", and with any snow value missing there is no total. A file without blocks, or with only old ones, says so (`app/src/lib/times.ts`) **[built]**.
 6. Links: official website. Always include "Check the resort's own report before you travel."
 7. Folded, each with one line saying what is inside. "Snowing at the summit" stays visible there, because it explains the falling snow:
    - Summit and mid-mountain conditions: temperature, wind, gusts, freezing level against the resort's own elevation range.
@@ -408,7 +410,7 @@ interface SnowSummary {
 }
 ```
 
-**`detail/{slug}.json`**: loaded on open. The same summary as the globe, forecast for 7 local calendar days, mid conditions, summit conditions (tier 1 only), time zone and station details. Resort facts (run length by difficulty, website) are in `geo/{slug}.json`, which changes weekly. The hourly past is not shipped, because the strip uses the same 24/48/72 h layers as the stake **[built]**.
+**`detail/{slug}.json`**: loaded on open. The same summary as the globe, forecast for 7 local calendar days, mid conditions, summit conditions (tier 1 only), time zone and station details. `forecast.blocks` holds about 76 hours in blocks cut at 0, 4, 8, 12, 16 and 20 local time, so a day-old file still covers the next 48. It is optional, because older files and saved weather lack it; each resort gets it at its next weather refresh **[built]**. Resort facts (run length by difficulty, website) are in `geo/{slug}.json`, which changes weekly. The hourly past is not shipped, because the strip uses the same 24/48/72 h layers as the stake **[built]**.
 
 **`geo/{slug}.json`**: runs and lifts for one resort with only name, ref, difficulty and lift type. Vail, one of the largest, is 236 KB raw and 60 KB gzipped [tested], so no tile server is needed. After simplifying lines to 2 m it is 108 KB raw and 23 KB gzipped; all 3,801 files total 39 MB and the largest (Dolomiti Superski) is 774 KB raw **[built]**.
 
@@ -717,7 +719,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ## 13. Proposals (2026-12-23)
 
-**A3 is approved and built. A2, B1 and B5 are built and merged (see 2.3), section C is merged, and A1 is built and merged (see 2.3).** Everything else needs the owner to name it first. Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
+**A3 is approved and built. A2, B1 and B5 are built and merged (see 2.3), section C is merged, A1 is built and merged (see 2.3), and A6 is built (see 2.3).** Everything else needs the owner to name it first. Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
 
 **What prompted it.** The owner's goal: "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort." The app at that time, before A1, A2, B1 and B5, was strongest at "where in the world did it snow?". For someone following one mountain it had gaps:
 - It opened on a globe that is half empty ocean, and their mountain was a search away every time. *Fixed by A1.*
@@ -735,7 +737,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 | **A3** ✓ | **Keep history.** Built 2026-12-23, see 5.5 | A4 and A5, and a fair check of the forecast, depend on it | Done |
 | **A4** | **Since your last visit:** "+9 in since Sunday morning" | Real updates, without accounts | A3 |
 | **A5** | **Season chart:** depth and new snow by day, starting from the day we began recording | Shows whether the base is building | A3 |
-| **A6** ★ | **When it snows:** the next 48 hours in blocks of a few hours, with temperature and wind | "Overnight, cold and calm" and "midday, windy" are different ski days | Already downloaded, just not published |
+| **A6** ✓ | **When it snows:** the next 48 hours in blocks of a few hours, with temperature and wind. Built 2026-12-27, see 2.3 and 5.3 | "Overnight, cold and calm" and "midday, windy" are different ski days | Done, not yet seen with live data |
 | **A7** | **Rain or snow line** through the day against the resort's bottom and top | Best early warning for a wet day, above all in the Alps and Japan | Already downloaded. Blank in Scandinavia |
 | **A8** | **Compared with normal:** "120% of usual for this date" at sensor resorts | Gives a depth number meaning | SNOTEL medians **[verify]**. Sensor resorts only |
 | **A9** | **My list:** 3 to 5 favorites side by side, with new snow and next 3 days | Choosing where to go this weekend | Favorites (M5), compare |
@@ -767,7 +769,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 1. ~~**A3**~~ Done 2026-12-23.
 2. ~~**B1, A2 and B5**~~ Done 2026-12-23.
 3. ~~**A1**~~ Done 2026-12-23.
-4. **A6**, then **B2**.
+4. ~~**A6**~~ Built 2026-12-27. Next: **B2**.
 
 Everything else can wait until those are in and used for a week.
 

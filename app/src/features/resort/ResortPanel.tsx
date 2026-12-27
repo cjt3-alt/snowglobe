@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AboutLink } from '../../components/AboutLink.tsx';
 import { SnowStake } from '../../components/SnowStake.tsx';
 import { SnowStrip } from '../../components/SnowStrip.tsx';
+import { SnowTimes } from '../../components/SnowTimes.tsx';
 import { SourceLabel } from '../../components/SourceLabel.tsx';
 import { loadDetail, loadGeo } from '../../lib/data.ts';
 import { leadsWithNews, nextSentence, pastSentence } from '../../lib/answer.ts';
@@ -64,6 +65,8 @@ export function ResortPanel({ resort }: { resort: ResortIndex }) {
           <h3>Past 3 days and next 7</h3>
           <SnowStrip detail={detail} units={units} />
           <p className="source">{detail.summary.new72.kind === 'modeled' ? <><b>Modeled</b> past and forecast</> : <><b>{detail.summary.new72.kind === 'station' ? 'Station' : 'Reported'}</b> past, <b>Modeled</b> forecast</>}, in {units === 'imperial' ? 'inches' : 'cm'}. <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a></p>
+          <h3>When it snows</h3>
+          <SnowTimes detail={detail} units={units} />
         </>
       )}
       {detail === null && <p className="note">The forecast and conditions for this resort are not available right now.</p>}

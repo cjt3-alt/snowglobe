@@ -35,6 +35,7 @@ it('publishes everything, then does nothing until something is due', async () =>
   expect(file('detail/r-0.json')).toMatchObject({ station: { name: 'Test' }, summary: { depth: { value: 100, kind: 'station' } } });
   expect(file('detail/r-0.json').summit).not.toBeNull();
   expect(file('detail/r-4.json').summit).toBeNull();
+  expect(file('detail/r-4.json').forecast.blocks[0]).toMatchObject({ from: '2026-12-23T04:00:00.000Z', hours: 3 });
   now += H;
   expect(await run(rs)).toBeNull();
 });
@@ -86,6 +87,17 @@ it('keeps a recent sensor reading when SNOTEL fails, and drops it once it is old
   now += 4 * H;
   await run(rs, down);
   expect(file('detail/r-0.json')).toMatchObject({ station: null, summary: { depth: { kind: 'modeled', value: null } } });
+});
+it('still publishes weather saved before the 48-hour blocks existed', async () => {
+  const rs = some(1, 2);
+  await run(rs);
+  const { at, w } = state.weather().get('way/0')!;
+  delete w.forecast.blocks;
+  state.saveWeather([['way/0', at, w]]);
+  now += 3 * H; // only the sensor is due, and that rewrites the file from saved weather
+  expect(await run(rs)).toMatchObject({ attempted: 0, published: true, error: null });
+  expect(file('detail/r-0.json').forecast.days).toHaveLength(7);
+  expect(file('detail/r-0.json').forecast).not.toHaveProperty('blocks');
 });
 it('never lets a sensor update make old weather look new', async () => {
   const rs = some(10, 2);

@@ -47,6 +47,21 @@ test('search "alta", read its new snow, depth and source, go back to the globe',
   expect(outside.filter((h) => !/(mapterhorn\.com|openfreemap\.org)$/.test(h))).toEqual([]);
 });
 
+test('when it snows: the next 48 hours, with source and age, and a file without them still opens', async ({ page }) => {
+  await page.clock.setFixedTime('2026-12-24T07:30:00Z'); // the samples are frozen, so the clock is too
+  await page.goto('/r/alta-ski-area-us-ut');
+  const panel = page.getByRole('complementary', { name: 'Alta Ski Area' });
+  await expect(panel.getByText('About 3 in of snow before 4 AM Saturday. Most of it Friday 8 PM to Saturday 4 AM, around 14°F with 4 mph wind.')).toBeVisible();
+  await expect(panel.locator('.times .bar')).toHaveCount(13);
+  await expect(panel.locator('.times + .source')).toHaveText('Modeled · Open-Meteo · 27 h ago. In blocks of 4 hours, local time, at 9,547 ft.');
+  // Nothing in the narrow columns may spill over the next one or out of the panel.
+  expect(await panel.locator('.times').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+
+  await page.goto('/r/niseko-united-jp-01');
+  await expect(page.getByText('No forecast by the hour for this resort yet.')).toBeVisible();
+  await expect(page.locator('.strip')).toBeVisible();
+});
+
 test('a favorite is kept, and comes first in search', async ({ page }) => {
   await page.goto('/r/niseko-united-jp-01');
   await page.getByRole('button', { name: 'Favorite' }).click();

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { formatTemp, formatWind, hideModeledDepth, snowBands, type Reading, type SnowSummary } from '@snowglobe/shared';
-import { conditionsAt, forecastDays, modeledReadings, parseOpenMeteo } from '../sources/openmeteo.ts';
+import { conditionsAt, forecastBlocks, forecastDays, modeledReadings, parseOpenMeteo } from '../sources/openmeteo.ts';
 import { mergeSnow } from '../steps/buildSnow.ts';
 
 const loc = parseOpenMeteo(JSON.parse(readFileSync(new URL('../fixtures/openmeteo-alta-multi.json', import.meta.url), 'utf8')))[0]!;
@@ -42,4 +42,36 @@ it('formats temperature and wind, and a missing value is never zero', () => {
   expect(formatTemp(-0.2, 'metric')).toBe('0°C');
   expect(formatWind(36, 'imperial')).toBe('22 mph');
   expect([formatTemp(null, 'metric'), formatWind(null, 'metric')]).toEqual(['No reading', 'No reading']);
+});
+
+const hourly = (from: string, n: number, over: Partial<typeof loc.hourly> = {}) => {
+  const time = Array.from({ length: n }, (_, i) => new Date(Date.parse(from) + i * 3_600_000).toISOString().slice(0, 16)), all = (v: number) => time.map(() => v);
+  return { ...loc, hourly: { ...loc.hourly, time, snowfall: all(1), temperature_2m: all(-5), wind_speed_10m: all(10), wind_gusts_10m: all(30), ...over } };
+};
+it('cuts the coming hours into four-hour local blocks, starting with what is left of this one', () => {
+  // 04:00Z is 21:00 in Denver, so three hours are left before midnight.
+  const b = forecastBlocks(hourly('2026-12-23T00:00:00Z', 200), 'America/Denver', now);
+  expect(b.slice(0, 2)).toEqual([
+    { from: '2026-12-23T04:00:00.000Z', hours: 3, cm: 3, tempC: -5, windKmh: 10, gustKmh: 30 },
+    { from: '2026-12-23T07:00:00.000Z', hours: 4, cm: 4, tempC: -5, windKmh: 10, gustKmh: 30 },
+  ]);
+  // Enough that a file 24 hours old still covers the next 48.
+  const last = b.at(-1)!;
+  expect(Date.parse(last.from) + last.hours * 3_600_000).toBeGreaterThanOrEqual(Date.parse('2026-12-23T04:00:00Z') + 72 * 3_600_000);
+});
+it('adds up snow, averages temperature and wind, and keeps the strongest gust', () => {
+  const at = (...v: number[]) => Array.from({ length: 12 }, (_, i) => v[i - 8] ?? 0); // the block from 07:00Z to 11:00Z is indexes 8 to 11
+  const b = forecastBlocks(hourly('2026-12-23T00:00:00Z', 12, { snowfall: at(0.5, 0, 1, 0), temperature_2m: at(-8, -6, -4, -2), wind_speed_10m: at(10, 20, 30, 40), wind_gusts_10m: at(20, 70, 30, 40) }), 'America/Denver', now)[1];
+  expect(b).toEqual({ from: '2026-12-23T07:00:00.000Z', hours: 4, cm: 1.5, tempC: -5, windKmh: 25, gustKmh: 70 });
+});
+it('leaves a block value unknown when an hour of it is missing, without touching the others', () => {
+  const snowfall = Array.from({ length: 12 }, (_, i) => (i === 9 ? null : 1));
+  expect(forecastBlocks(hourly('2026-12-23T00:00:00Z', 12, { snowfall }), 'America/Denver', now)).toMatchObject([{ cm: 3 }, { cm: null, tempC: -5 }]);
+});
+it('keeps blocks whole across a clock change and in half-hour zones', () => {
+  // US clocks go back at 09:00Z on 2026-11-01, so midnight to 4 AM lasts five hours.
+  const us = forecastBlocks(hourly('2026-11-01T00:00:00Z', 24), 'America/New_York', new Date('2026-11-01T03:10:00Z'));
+  expect(us.slice(0, 3).map((x) => [x.from.slice(11, 13), x.hours])).toEqual([['03', 1], ['04', 5], ['09', 4]]);
+  const india = forecastBlocks(hourly('2026-12-23T00:00:00Z', 24), 'Asia/Kolkata', now);
+  expect(india.slice(1, -1).every((x) => x.hours === 4)).toBe(true);
 });

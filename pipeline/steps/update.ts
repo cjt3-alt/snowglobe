@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import tzlookup from '@photostructure/tz-lookup';
 import { ResortDetail, SnowFile, type ResortIndex, type SnowSummary } from '@snowglobe/shared';
 import { QuotaError, sleep as realSleep } from '../http.ts';
-import { BATCH, conditionsAt, fetchPoints, forecastDays, modeledReadings, paceMs, type Point } from '../sources/openmeteo.ts';
+import { BATCH, conditionsAt, fetchPoints, forecastBlocks, forecastDays, modeledReadings, paceMs, type Point } from '../sources/openmeteo.ts';
 import { NullReportedProvider } from '../sources/reported.ts';
 import { fetchHourly, fetchStations, stationReadings } from '../sources/snotel.ts';
 import { BudgetError, type State, type StationRow, type Weather } from '../state.ts';
@@ -57,7 +57,7 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
         if (summit) { const row = rows.get(r.key); if (row) row.summit = conditions; return; }
         const modeled = modeledReadings(loc, now);
         for (const day of modeledDays(loc, tz, now)) history.push({ key: r.key, kind: 'modeled', ...day });
-        rows.set(r.key, { modeled, mid: conditions, summit: null, forecast: { sourceName: 'Open-Meteo', observedAt: modeled.next72.observedAt, elevationM: Math.round(loc.elevation), days: forecastDays(loc, tz, now) } });
+        rows.set(r.key, { modeled, mid: conditions, summit: null, forecast: { sourceName: 'Open-Meteo', observedAt: modeled.next72.observedAt, elevationM: Math.round(loc.elevation), days: forecastDays(loc, tz, now), blocks: forecastBlocks(loc, tz, now) } });
       });
       state.saveWeather([...rows].map(([k, w]) => [k, at, w]));
       state.saveHistory(history);
