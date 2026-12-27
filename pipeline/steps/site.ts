@@ -59,7 +59,7 @@ export function copyData(from: string, to: string, scope: Scope = WORLD, atLeast
 export function addPages(dir: string, slugs: string[]) {
   const html = join(dir, 'index.html');
   mkdirSync(join(dir, 'r'), { recursive: true });
-  for (const p of ['404', 'about', 'all', ...slugs.map((s) => `r/${s}`)]) copyFileSync(html, join(dir, `${p}.html`));
+  for (const p of ['404', 'about', 'all', 'choose', ...slugs.map((s) => `r/${s}`)]) copyFileSync(html, join(dir, `${p}.html`));
   writeFileSync(join(dir, '.nojekyll'), '');
 }
 
