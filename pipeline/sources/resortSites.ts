@@ -33,6 +33,7 @@ const icon = (html: string, cell: string) => new RegExp(`class="[^"]*\\b${cell}\
 const ICON_STATUS: Record<string, OpenStatus> = { open: 'open', closed: 'closed', 'on-hold': 'hold' };
 const ICON_RATING: Record<string, TrailRating> = { easier: 'easier', 'more-difficult': 'more', 'most-difficult': 'most', 'expert-only': 'expert' };
 
+/** Paused, not in SITE_READERS: the site answered our first visit with HTTP 403 (SPEC.md 4.5.1). Only the resort's permission brings it back. */
 export const whiteface: SiteReader = {
   sourceName: 'Whiteface', url: 'https://whiteface.com/mountain/conditions/', tz: 'America/New_York',
   parse(html) {
@@ -105,13 +106,16 @@ export const revelstoke: SiteReader = {
 };
 
 /** By resort key, because OpenSkiMap ids change. */
-export const SITE_READERS: Record<string, SiteReader> = { 'way/428125408': whiteface, 'way/475720359': revelstoke };
+export const SITE_READERS: Record<string, SiteReader> = { 'way/475720359': revelstoke };
 
 export class ReadError extends Error {}
+/** The site turned us away. It is not asked again that day, and never in another guise. */
+export class RefusedError extends ReadError {}
 /** One polite visit: a single request, no retry, and nothing that hides what we are. A page that cannot be understood is a ReadError. */
 export async function readSite(reader: SiteReader, now: number): Promise<OpenReport> {
   const res = await fetch(reader.url, { headers: { 'user-agent': 'ski-status-reader/1.0', accept: 'text/html' }, signal: AbortSignal.timeout(30_000) });
-  if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 410 || res.status === 451) throw new ReadError(`HTTP ${res.status}`);
+  if ([401, 403, 429, 451].includes(res.status)) throw new RefusedError(`HTTP ${res.status}`);
+  if (res.status === 404 || res.status === 410) throw new ReadError(`HTTP ${res.status}`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   if (new URL(res.url).pathname !== new URL(reader.url).pathname) throw new ReadError(`Page moved to ${res.url}`);
   return parseSite(reader, await res.text(), now);

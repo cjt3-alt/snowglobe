@@ -4,7 +4,7 @@ import { ResortDetail, SnowFile, type OpenReport, type Place, type ResortIndex, 
 import { QuotaError, sleep as realSleep } from '../http.ts';
 import { BATCH, conditionsAt, fetchPoints, forecastBlocks, forecastDays, hourlyAt, modeledOvernight, modeledReadings, nightWindow, paceMs, type Point } from '../sources/openmeteo.ts';
 import { NullReportedProvider } from '../sources/reported.ts';
-import { ReadError, readSite, SITE_READERS } from '../sources/resortSites.ts';
+import { ReadError, readSite, RefusedError, SITE_READERS } from '../sources/resortSites.ts';
 import { fetchHourly, fetchStations, stationOvernight, stationReadings } from '../sources/snotel.ts';
 import { inScope, WORLD, type Scope } from '../scope.ts';
 import { BudgetError, type State, type StationRow, type Weather } from '../state.ts';
@@ -23,14 +23,16 @@ export type Deps = typeof live;
 export interface RunLog {
   at: string; attempted: number; succeeded: number; failed: number; deferred: number; stationMatches: number | null;
   openMeteoCalls: number; seconds: number; published: boolean; dataTime: string | null; error: string | null;
+  /** Trouble with a resort's own page. It costs only that resort its report, so it does not fail the run. */
+  pageErrors: string | null;
 }
 
 /** Fetches whatever is due (or `force`), saves it, and publishes from everything saved. Returns null when nothing was due. */
 export async function update(o: { state: State; resorts: ResortIndex[]; publicDir: string; overrides?: StationOverrides; force?: ResortIndex[]; deps?: Deps; scope?: Scope }): Promise<RunLog | null> {
-  const { state, resorts } = o, d = o.deps ?? live, scope = o.scope ?? WORLD, t0 = d.now(), errors: string[] = [];
+  const { state, resorts } = o, d = o.deps ?? live, scope = o.scope ?? WORLD, t0 = d.now(), errors: string[] = [], pageErrors: string[] = [];
   const want = o.force ?? dueWeather(resorts, state.weatherTimes(), t0, scope.focus);
   const stationsDue = t0 - (state.get<number>('stationsAt') ?? 0) >= STATIONS_EVERY;
-  const saved = openReports(state), reportsDue = resorts.filter((r) => SITE_READERS[r.key] && reportDue(saved[r.key]?.triedAt, t0, SITE_READERS[r.key]!.tz));
+  const saved = openReports(state), reportsDue = resorts.filter((r) => SITE_READERS[r.key] && reportDue(saved[r.key]?.triedAt, t0, SITE_READERS[r.key]!.tz, saved[r.key]?.refused));
   if (!want.length && !stationsDue && !reportsDue.length) return null;
   const callsBefore = state.used(24 * HOUR, t0);
 
@@ -47,9 +49,9 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
 
   for (const r of reportsDue) {
     // A page we cannot understand clears what we had. After a network error the last report stays, with its own time, for the rest of its day.
-    let report = saved[r.key]?.report ?? null;
-    try { report = await d.readSite(SITE_READERS[r.key]!, d.now()); } catch (e) { if (e instanceof ReadError) report = null; errors.push(`${r.slug}: ${e}`); }
-    saved[r.key] = { triedAt: t0, report };
+    let report = saved[r.key]?.report ?? null, refused = false;
+    try { report = await d.readSite(SITE_READERS[r.key]!, d.now()); } catch (e) { if (e instanceof ReadError) report = null; refused = e instanceof RefusedError; pageErrors.push(`${r.slug}: ${refused ? 'refused, ' : ''}${e}`); }
+    saved[r.key] = { triedAt: t0, report, refused };
     state.set('openReports', saved);
   }
 
@@ -103,6 +105,7 @@ export async function update(o: { state: State; resorts: ResortIndex[]; publicDi
   const log: RunLog = {
     at: new Date(t0).toISOString(), attempted: want.length, succeeded: done.length, failed, deferred: want.length - done.length - failed, stationMatches,
     openMeteoCalls: state.used(24 * HOUR, t0) - callsBefore, seconds: Math.round((end - t0) / 1000), ...out, error: errors.length ? [...new Set(errors)].join(' | ').slice(0, 1000) : null,
+    pageErrors: pageErrors.length ? pageErrors.join(' | ').slice(0, 1000) : null,
   };
   return log;
 }
@@ -131,7 +134,7 @@ async function loadStations(resorts: ResortIndex[], ov: StationOverrides, d: Dep
 }
 
 /** The last report from each resort's own page, and when we last tried. */
-const openReports = (state: State) => state.get<Record<string, { triedAt: number; report: OpenReport | null }>>('openReports') ?? {};
+const openReports = (state: State) => state.get<Record<string, { triedAt: number; report: OpenReport | null; refused?: boolean }>>('openReports') ?? {};
 
 /** Rebuilds the published files from saved state. Under 90% coverage, snow.json stays as it was. */
 export async function publish(state: State, resorts: ResortIndex[], dir: string, changed: Set<string>, now: number, scope: Scope = WORLD): Promise<{ published: boolean; dataTime: string | null }> {
