@@ -30,6 +30,8 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 **Online since 2026-12-27** at https://cjt3-alt.github.io/snowglobe/, with GitHub Pages in place of the tabled Cloudflare plan. The laptop uploads it after each update (5.6). The repository is public.
 
+**Being rebuilt since 2026-12-27** around one pinned resort, for North America. Section 14 has what was agreed and where it stands. It wins where older sections differ.
+
 ### Waiting for the owner
 Nothing right now.
 
@@ -51,13 +53,14 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 | `npm run update` | Refreshes whatever is due now |
 | `npm run upload` | Laptop only. Puts the site online, and from then on every `update` does too. `npm run upload -- --off` stops that (5.6) |
 | `npm run schedule` / `npm run unschedule` | Turns the hourly updates on or off |
+| `npm run season` | Laptop only, once. Fills the season's missing days from November 1 for the US and Canada (14.3) |
 | `npm run sample` | In a fresh clone without data: loads 8 sample resorts, frozen on 2026-12-23. Never overwrites real data |
 | `npm test` and `npm run typecheck` | Checks the code |
 | `npm run build` | Builds the app into `app/dist` |
 | `npm run resorts` / `geo` / `snow` | Single pipeline steps, laptop only. `update` runs them when due |
 | `npm run e2e` | Clicks through the built app in a browser, on the sample resorts. On Windows it uses the installed Edge (not tried yet) |
 
-**Working in the cloud:** the code is in a public GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `upload`, `snow`, `geo`, `resorts` or `schedule` there: the weather service refuses shared cloud addresses, the resort files are a download of about 300 MB, allowed once a day, and the owner's laptop does that job. The short rules for any session are in `CLAUDE.md`.
+**Working in the cloud:** the code is in a public GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `upload`, `season`, `snow`, `geo`, `resorts` or `schedule` there: the weather service refuses shared cloud addresses, the resort files are a download of about 300 MB, allowed once a day, and the owner's laptop does that job. The short rules for any session are in `CLAUDE.md`.
 
 ### Build log
 - **Dec 22, M0.** Built the list of 3,801 resorts with permanent addresses, worldwide snow estimates and 108 matches to real snow sensors. Compared Alta and Snowbird with their own sites: sensors were close but low, and the weather model caught about a quarter of Alta's storm.
@@ -86,6 +89,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 27, spec corrected.** Checked against `main` and the five merged pull requests. Added `CLAUDE.md`. No app or pipeline code changed.
 - **Dec 27, when it snows (A6).** See 2.3 and 5.3. Alta's sample blocks come from the saved real download; the other seven samples have none, which is how an older file looks. Not yet seen with live data.
 - **Dec 27, ready for GitHub Pages.** The app works under `/snowglobe/`, and `npm run upload` builds and uploads it (5.6). The late-data banner now waits 26 h, and the about page says once a day, because updates run once a day. The about page also links the weather data's license and says who can see a visitor's internet address. 113 tests pass, and the browser test also runs on a copy served the way GitHub does. The first upload with real data followed the same day, with 3,808 resorts. 10 new resort addresses were added to `slugs.json`.
+- **Dec 27, data for the rebuild.** Overnight snow, an hour-by-hour view, season history, three heights and a switch to North America (14). The switch is off, so the live site is unchanged. Tested on saved downloads, not yet with live data.
 
 ---
 
@@ -790,6 +794,30 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 Everything else can wait until those are in and used for a week.
 
 **Still true for all of these:** every number keeps its source and age, estimates look like estimates, missing data stays missing, and no text tells anyone a slope is safe.
+
+---
+
+## 14. The rebuild (agreed 2026-12-27)
+
+### 14.1 What was agreed
+- **Two uses:** choosing where to ski, for a day or a trip; and checking one mountain you are at, or going to soon.
+- **Two tabs: My mountain** (one pinned resort with everything about it) and **Choose** (two to five resorts side by side, and the best snow this season by region). A first visit picks a mountain by search or from a list by state and province.
+- **United States and Canada only for now.** Other resorts are parked: their addresses, saved weather and history are kept.
+- **No globe or Map screen for now.** Its code is parked, not deleted.
+- **What's open:** the site links to each resort's own report. No data provider is being asked yet.
+- **Morning updates:** hourly on the laptop plus a 5 am wake-up, from the day My mountain goes live. Until then once a day.
+
+### 14.2 Order
+1. Data **[built, switch off]**. 2. My mountain and first visit. 3. Choose. 4. Better snow readings for the East, Canada and California. 5. Where the snow should be best.
+
+### 14.3 The data
+- **The switch** is `focus` in `pipeline/data/scope.json`. Off, everything works as before. On, only `countries` without `exclude` are updated and uploaded, every resort is read at base, middle and summit, and each is due after 5.5 h, so four times a day. That is 644 x 3 x 4 = 7,728 calls a day. **Turn it on in the same change that puts My mountain live,** because every other resort leaves the site with it.
+- `exclude` holds the second copy of Stratton, Vermont, which is mapped twice.
+- **Overnight snow** (`summary.overnight`): from 4 pm yesterday to 8 am today, local time, or to the latest reading when it is earlier. From the sensor when it has the same night, otherwise modeled. The night that has just begun is not shown until midnight.
+- **Hour by hour** (`hours` in the detail file): snow, temperature, wind and gusts from 4 pm yesterday to the end of tomorrow, per height. Always modeled.
+- **Season** (`season/{slug}.json`, and a total in `summary.season`): finished days since November 1. Station and modeled days are separate lists, never one figure. Modeled depth is left out. A total with over 10% of its days missing is null. There is no season from July to October.
+- `npm run season` fills the days before we began recording. Resorts with a sensor get daily SNOTEL values, which cost no weather calls. The others get past modeled snowfall, which Open-Meteo has for 92 days. We count more than one call per resort for that **[verify]**, about 2,700 in all, so run it at least an hour after a full update. It never changes a saved day, and running it again continues where it stopped.
+- Until the switch is on, `overnight` and `season` are only in the detail files and `snow.json` keeps its size, because the current site downloads that file for every visitor.
 
 ---
 

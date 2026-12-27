@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { hideModeledDepth, ResortDetail, ResortsFile, SnowFile } from '@snowglobe/shared';
+import { hideModeledDepth, ResortDetail, ResortsFile, SeasonFile, SnowFile } from '@snowglobe/shared';
+import { shown, WORLD, type Scope } from '../scope.ts';
 import type { State } from '../state.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), APP = join(ROOT, 'app');
@@ -28,19 +29,21 @@ export function address(remote: string): { owner: string; base: string; url: str
  * Copies the published files by name, so nothing else in the folder can go up by accident. Every file is read and checked first.
  * Refuses the 8 samples and anything under 90% complete. Returns the slugs.
  */
-export function copyData(from: string, to: string, atLeast = 1000): string[] {
+export function copyData(from: string, to: string, scope: Scope = WORLD, atLeast = scope.focus ? 500 : 1000): string[] {
   const read = (p: string) => JSON.parse(readFileSync(join(from, p), 'utf8'));
-  const resorts = ResortsFile.parse(read('resorts.json')), snow = SnowFile.parse(read('snow.json')), known = new Set(resorts.map((r) => r.key));
+  const resorts = shown(scope, ResortsFile.parse(read('resorts.json'))), snow = SnowFile.parse(read('snow.json')), known = new Set(resorts.map((r) => r.key));
   if (resorts.length < atLeast) throw new Error(`Only ${resorts.length} resorts here, so this looks like sample data`);
   const write = (p: string, data: unknown) => writeFileSync(join(to, p), JSON.stringify(data));
-  for (const d of ['geo', 'detail']) mkdirSync(join(to, d), { recursive: true });
+  for (const d of ['geo', 'detail', 'season']) mkdirSync(join(to, d), { recursive: true });
   write('resorts.json', resorts);
-  write('snow.json', { ...snow, resorts: snow.resorts.map(hideModeledDepth) });
+  write('snow.json', { ...snow, resorts: snow.resorts.filter((r) => !scope.focus || known.has(r.key)).map(hideModeledDepth) });
   const count = { snow: snow.resorts.filter((r) => known.has(r.key)).length, geo: 0, detail: 0 };
   for (const { slug } of resorts) {
     const file = `${slug}.json`;
     if (existsSync(join(from, 'geo', file))) { copyFileSync(join(from, 'geo', file), join(to, 'geo', file)); count.geo++; }
     if (existsSync(join(from, 'detail', file))) { const d = ResortDetail.parse(read(`detail/${file}`)); write(`detail/${file}`, { ...d, summary: hideModeledDepth(d.summary) }); count.detail++; }
+    // Not counted: a resort has none until its first finished day.
+    if (existsSync(join(from, 'season', file))) write(`season/${file}`, SeasonFile.parse(read(`season/${file}`)));
   }
   for (const [what, n] of Object.entries(count)) if (n < resorts.length * 0.9) throw new Error(`Only ${n} of ${resorts.length} resorts have ${what} data`);
   return resorts.map((r) => r.slug);
@@ -57,10 +60,10 @@ export function addPages(dir: string, slugs: string[]) {
   writeFileSync(join(dir, '.nojekyll'), '');
 }
 
-export async function buildSite(o: { data: string; out: string; base: string; atLeast?: number }) {
+export async function buildSite(o: { data: string; out: string; base: string; scope?: Scope; atLeast?: number }) {
   const { build } = await import('vite'); // only here, so a problem with it cannot stop an update
   await build({ root: APP, configFile: join(APP, 'vite.config.ts'), base: o.base, logLevel: 'warn', build: { outDir: o.out, emptyOutDir: true, copyPublicDir: false } });
-  addPages(o.out, copyData(o.data, join(o.out, 'data'), o.atLeast));
+  addPages(o.out, copyData(o.data, join(o.out, 'data'), o.scope, o.atLeast));
 }
 
 /**
@@ -79,14 +82,14 @@ export async function push(o: { dir: string; gitDir: string; remote: string; own
 }
 
 /** Builds and uploads. Throws when it cannot, and leaves the live site as it was. */
-export async function upload(o: { data: string; gitDir: string; ask: boolean }): Promise<string> {
+export async function upload(o: { data: string; gitDir: string; ask: boolean; scope?: Scope }): Promise<string> {
   const git = async (...a: string[]) => (await exec('git', a, { cwd: ROOT, windowsHide: true })).stdout.trim();
   const branch = await git('branch', '--show-current');
   if (branch !== 'main') throw new Error(`This folder is on "${branch}", and the site is only built from main`);
   if (await git('status', '--porcelain', '--', 'app', 'packages', 'package.json', 'package-lock.json')) throw new Error('The app has changes that are not committed');
   const remote = await git('remote', 'get-url', 'origin'), { owner, base, url } = address(remote), out = mkdtempSync(join(tmpdir(), 'snowglobe-site-'));
   try {
-    await buildSite({ data: o.data, out, base });
+    await buildSite({ data: o.data, out, base, ...(o.scope ? { scope: o.scope } : {}) });
     await push({ dir: out, gitDir: o.gitDir, remote, owner, ask: o.ask });
   } finally { rmSync(out, { recursive: true, force: true }); }
   return url;

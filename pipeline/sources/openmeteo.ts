@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Block, Conditions, Reading, ResortDetail } from '@snowglobe/shared';
+import type { Block, Conditions, Hours, Overnight, Place, Reading, ResortDetail } from '@snowglobe/shared';
 import { mToCm } from '@snowglobe/shared';
 import { getJson } from '../http.ts';
 
@@ -117,6 +117,35 @@ export function forecastBlocks(loc: OpenMeteoLocation, tz: string, now: Date): B
   });
 }
 
+/**
+ * Last night in local time: 4 pm yesterday to 8 am today, or to the last completed hour when it is earlier than that.
+ * `endOfTomorrow` closes the hour-by-hour view that starts at the same moment.
+ */
+export function nightWindow(tz: string, now: Date): { from: number; to: number; endOfTomorrow: number } {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+  const at = (ms: number) => { const p = Object.fromEntries(f.formatToParts(ms).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) }; };
+  const end = lastCompletedHour(now).getTime(), today = at(end).day;
+  let from = end, to = end;
+  while (!(at(from).day < today && at(from).hour === 16)) from -= HOUR;
+  while (at(to).hour > 8) to -= HOUR;
+  let last = end, seen = today, dates = 0;
+  while (dates < 2) { last += HOUR; const { day } = at(last); if (day !== seen) { seen = day; dates++; } }
+  return { from, to, endOfTomorrow: last };
+}
+
+export function modeledOvernight(loc: OpenMeteoLocation, tz: string, now: Date): Overnight {
+  const { from, to } = nightWindow(tz, now), hours = (to - from) / HOUR, { value, missing } = sumWindow(loc.hourly.time, loc.hourly.snowfall, new Date(to), hours), iso = new Date(to).toISOString();
+  return { value, kind: 'modeled', sourceName: 'Open-Meteo', observedAt: iso, elevationM: loc.elevation, from: new Date(from).toISOString(), to: iso, ...(missing ? { note: `${missing} of ${hours} hours missing` } : {}) };
+}
+
+export function hourlyAt(loc: OpenMeteoLocation, place: Place, elevationM: number, tz: string, now: Date): Hours {
+  const { from, endOfTomorrow } = nightWindow(tz, now), h = loc.hourly, byTime = new Map(h.time.map((t, i) => [Date.parse(`${t}:00Z`), i]));
+  // A value is stamped with the end of its hour.
+  const at = Array.from({ length: (endOfTomorrow - from) / HOUR }, (_, i) => byTime.get(from + (i + 1) * HOUR));
+  const pick = (s: (number | null)[]) => at.map((i) => (i === undefined ? null : (s[i] ?? null)));
+  return { from: new Date(from).toISOString(), sourceName: 'Open-Meteo', places: [{ place, elevationM: Math.round(elevationM), cm: pick(h.snowfall), tempC: pick(h.temperature_2m), windKmh: pick(h.wind_speed_10m), gustKmh: pick(h.wind_gusts_10m) }] };
+}
+
 export interface Point { lat: number; lng: number; elevationM: number }
 /**
  * One request, at most BATCH points. A location that does not parse is null, so it cannot sink the others.
@@ -130,6 +159,19 @@ export async function fetchPoints(batch: Point[], spend: (n: number) => void): P
   const json = await getJson(`${HOST}/v1/forecast?${q}`, { before: () => spend(batch.length) }), all = Array.isArray(json) ? json : [json];
   if (all.length !== batch.length) throw new Error(`Open-Meteo returned ${all.length} results for ${batch.length} locations`);
   return parseEach(all);
+}
+const Past = z.object({ hourly_units: z.object({ snowfall: z.literal('cm') }), hourly: z.object({ time: z.array(z.string()), snowfall: Series }) });
+/** Over two weeks counts as more than one call per location. */
+export const pastCost = (days: number) => Math.ceil((days + 1) / 14);
+/** Past snowfall only, at most 92 days back. */
+export async function fetchPast(points: Point[], days: number, spend: (n: number) => void) {
+  const q = new URLSearchParams({
+    latitude: points.map((p) => p.lat).join(), longitude: points.map((p) => p.lng).join(), elevation: points.map((p) => Math.round(p.elevationM)).join(),
+    hourly: 'snowfall', past_days: String(Math.min(92, days)), forecast_days: '1', timezone: 'UTC', ...(KEY ? { apikey: KEY } : {}),
+  });
+  const json = await getJson(`${HOST}/v1/forecast?${q}`, { before: () => spend(points.length * pastCost(days)) }), all = z.array(Past).parse(Array.isArray(json) ? json : [json]);
+  if (all.length !== points.length) throw new Error(`Open-Meteo returned ${all.length} results for ${points.length} locations`);
+  return all.map(({ hourly }) => ({ hourly: { ...hourly, snow_depth: hourly.time.map(() => null) } }));
 }
 /** How long a batch must take to stay under the per-minute limit. */
 export const paceMs = (points: number) => (points / LOCATIONS_PER_MIN) * 60_000;

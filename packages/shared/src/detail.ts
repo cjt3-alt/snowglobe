@@ -11,6 +11,18 @@ export const Block = z.object({
   from: z.iso.datetime(), hours: z.number().int().positive(),
   cm: n, tempC: n, windKmh: n, gustKmh: n,
 });
+export const Place = z.enum(['base', 'mid', 'summit']);
+export type Place = z.infer<typeof Place>;
+/**
+ * Hour by hour from 4 pm yesterday to the end of tomorrow, local time. Item i covers the hour that starts i hours after `from`:
+ * its snow, and the temperature and wind at its end. Always modeled. Null means not known.
+ */
+export const Hours = z.object({
+  from: z.iso.datetime(), sourceName: z.string(),
+  places: z.array(z.object({ place: Place, elevationM: z.number(), cm: z.array(n), tempC: z.array(n), windKmh: z.array(n), gustKmh: z.array(n) })),
+});
+export type Hours = z.infer<typeof Hours>;
+
 export const ResortDetail = z.object({
   key: z.string(), generatedAt: z.iso.datetime(),
   /** IANA zone, for local time and for cutting the forecast into local days. */
@@ -23,13 +35,19 @@ export const ResortDetail = z.object({
     /** Four local hours each, back to back. Missing in files written before 2026-12-27. */
     blocks: z.array(Block).optional(),
   }),
-  /** Always modeled. Summit is fetched for tier 1 only. */
-  mid: Conditions, summit: Conditions.nullable(),
+  /** Always modeled. Until the focus switch is on (SPEC.md 14), summit is fetched for tier 1 only and base for none. */
+  mid: Conditions, summit: Conditions.nullable(), base: Conditions.nullable().optional(),
+  hours: Hours.optional(),
   station: z.object({ triplet: z.string(), name: z.string(), distanceKm: z.number(), elevationM: z.number() }).nullable(),
 });
 export type Conditions = z.infer<typeof Conditions>;
 export type Block = z.infer<typeof Block>;
 export type ResortDetail = z.infer<typeof ResortDetail>;
+
+const Days = <T extends z.ZodRawShape>(more: T) => z.object({ sourceName: z.string(), days: z.array(z.object({ date: z.iso.date(), cm: n, ...more })) });
+/** season/{slug}.json: every finished day since November 1. The two kinds of source are never mixed, and modeled depth is left out. */
+export const SeasonFile = z.object({ key: z.string(), from: z.iso.date(), station: Days({ depthCm: n }).nullable(), modeled: Days({}).nullable() });
+export type SeasonFile = z.infer<typeof SeasonFile>;
 
 /** The three daily layers inside the 72 h total, newest first. Null when the totals come from different kinds of source. */
 export function snowBands(s: SnowSummary): { last24: number; to48: number; to72: number } | null {
