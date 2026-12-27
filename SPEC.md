@@ -28,11 +28,10 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 6. **Choose from the proposals in section 13.**
 7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
 
-**Going online:** the owner chose GitHub Pages on 2026-12-27, in place of the tabled Cloudflare plan. Everything is built (5.6). **Nothing is public yet:** the owner has to say yes to making the repository public and turning Pages on.
+**Online since 2026-12-27** at https://cjt3-alt.github.io/snowglobe/, with GitHub Pages in place of the tabled Cloudflare plan. The laptop uploads it after each update (5.6). The repository is public.
 
 ### Waiting for the owner
-1. **Read the wording on the about page** before anything goes public, above all "Before you go" and the line that says our resort files are shared under the same open license (ODbL). It follows section 10, but it speaks in your name.
-2. **Say yes to going public** (5.6).
+Nothing right now.
 
 ### Not tested in the cloud
 The cloud machine has no graphics card and is not a phone. Map tiles were blocked while this was built; the owner allowed them at the end, so the globe, the list highlight, shake and falling snow got one look over the real map. These still need the laptop and a phone:
@@ -58,7 +57,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 | `npm run resorts` / `geo` / `snow` | Single pipeline steps, laptop only. `update` runs them when due |
 | `npm run e2e` | Clicks through the built app in a browser, on the sample resorts. On Windows it uses the installed Edge (not tried yet) |
 
-**Working in the cloud:** the code is in a private GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `upload`, `snow`, `geo`, `resorts` or `schedule` there: the weather service refuses shared cloud addresses, the resort files are a download of about 300 MB, allowed once a day, and the owner's laptop does that job. The short rules for any session are in `CLAUDE.md`.
+**Working in the cloud:** the code is in a public GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `upload`, `snow`, `geo`, `resorts` or `schedule` there: the weather service refuses shared cloud addresses, the resort files are a download of about 300 MB, allowed once a day, and the owner's laptop does that job. The short rules for any session are in `CLAUDE.md`.
 
 ### Build log
 - **Dec 22, M0.** Built the list of 3,801 resorts with permanent addresses, worldwide snow estimates and 108 matches to real snow sensors. Compared Alta and Snowbird with their own sites: sensors were close but low, and the weather model caught about a quarter of Alta's storm.
@@ -86,7 +85,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, my mountain (A1).** Mark one favorite and the app opens there. See 2.3. Merged into `main`. 93 tests pass.
 - **Dec 27, spec corrected.** Checked against `main` and the five merged pull requests. Added `CLAUDE.md`. No app or pipeline code changed.
 - **Dec 27, when it snows (A6).** See 2.3 and 5.3. Alta's sample blocks come from the saved real download; the other seven samples have none, which is how an older file looks. Not yet seen with live data.
-- **Dec 27, ready for GitHub Pages.** The app works under `/snowglobe/`, and `npm run upload` builds and uploads it (5.6). The late-data banner now waits 26 h, and the about page says once a day, because updates run once a day. The about page also links the weather data's license and says who can see a visitor's internet address. 113 tests pass, and the browser test also runs on a copy served the way GitHub does. Not yet run with the real data.
+- **Dec 27, ready for GitHub Pages.** The app works under `/snowglobe/`, and `npm run upload` builds and uploads it (5.6). The late-data banner now waits 26 h, and the about page says once a day, because updates run once a day. The about page also links the weather data's license and says who can see a visitor's internet address. 113 tests pass, and the browser test also runs on a copy served the way GitHub does. The first upload with real data followed the same day, with 3,808 resorts. 10 new resort addresses were added to `slugs.json`.
 
 ---
 
@@ -465,7 +464,7 @@ SPEC.md  CLAUDE.md
 - `npm run status` shows age, calls used and recent problems. Task Scheduler itself always reports success, because the hidden window swallows the exit code.
 - Modeled and Station depth are compared daily in `pipeline/out/depth-comparison.jsonl`.
 
-### 5.6 The website [built 2026-12-27, not online yet]
+### 5.6 The website [built, online since 2026-12-27]
 `https://cjt3-alt.github.io/snowglobe/`, served by GitHub Pages from the `gh-pages` branch. On GitHub's free plan that needs a public repository.
 
 - **The laptop uploads.** `npm run upload` builds the app for `/snowglobe/`, adds the data and pushes both to `gh-pages`. After the first time, every `npm run update` that published ends with the same upload. There is no GitHub Action, so no keys are stored anywhere: git uses the laptop's own sign-in.
@@ -475,9 +474,9 @@ SPEC.md  CLAUDE.md
 - **The app comes from `main`.** The upload refuses another branch or uncommitted app changes. New app code goes online with the first upload after `git pull`.
 - **Links.** GitHub Pages has no fallback page, so each resort and `/about` get a copy of `index.html`. Compare pages and unknown addresses get the app through `404.html`: they work, but answer with status 404, so other sites may not preview them.
 - **Browser storage** is shared by all sites at `cjt3-alt.github.io`, so saved names start with `snowglobe:` there.
-- **Limits, checked 2026-12-27:** 1 GB per site, about 100 GB of traffic a month, about 10 uploads an hour. The site came to 63 MB and 11,400 files with made-up data at full size; not yet measured with the real data.
+- **Limits, checked 2026-12-27:** 1 GB per site, about 100 GB of traffic a month, about 10 uploads an hour. The first upload was 11,155 files and 54 MB.
 
-**To go live, after the owner's yes:** make the repository public, run `npm run upload` on the laptop, then in Settings, Pages, choose "Deploy from a branch", `gh-pages`, `/ (root)`.
+**Settings:** the repository is public, and Settings, Pages is set to "Deploy from a branch", `gh-pages`, `/ (root)`.
 
 ---
 

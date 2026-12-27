@@ -37,7 +37,7 @@ They belong to the owner's laptop, which updates the data when the owner opens t
 
 - Work on a branch. Ask the owner before opening or merging a pull request.
 - Build from SPEC.md section 13 only when the owner names the item.
-- The site goes online with GitHub Pages (SPEC.md 5.6), not Cloudflare. Never make the repository public, turn on Pages or run the first `npm run upload` without the owner's yes to that step.
-- Everything committed here may be read by the public. No personal details, laptop paths or keys, in files or commit messages.
+- The site is online with GitHub Pages (SPEC.md 5.6). This repository is public, so everything pushed here can be read by anyone at once. No personal details, laptop paths or keys, in files or commit messages.
+- The history was restarted on 2026-12-27. Never push from a clone made before 19:10 UTC that day; make a fresh one.
 - Addresses in the app go through `app/src/lib/base.ts`, because the site lives under `/snowglobe/`.
 - When something is built or decided, update SPEC.md in the same change.
