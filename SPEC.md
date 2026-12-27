@@ -827,7 +827,7 @@ Everything else can wait until those are in and used for a week.
 - **Two tabs: My mountain** (one pinned resort with everything about it) and **Choose** (two to five resorts side by side, and the best snow this season by region). A first visit picks a mountain by search or from a list by state and province.
 - **United States and Canada only for now.** Other resorts are parked: their addresses, saved weather and history are kept.
 - **No globe or Map screen for now.** Its code is parked, not deleted.
-- **What's open:** the site links to each resort's own report. No data provider is being asked yet.
+- **What's open:** lifts, trails and grooming from the resort's own site where 4.5.1 allows it, with the resort's name and update time. Every other resort gets a link to its own report. No reader is built yet, so for now all of them are links. No data provider is being asked yet.
 - **Morning updates:** hourly on the laptop plus a 5 am wake-up, from the day My mountain goes live. Until then once a day.
 
 ### 14.2 Order
