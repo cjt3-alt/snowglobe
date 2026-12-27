@@ -26,7 +26,7 @@ They belong to the owner's laptop, which updates the data when the owner opens t
 2. Missing data is shown as missing. Never 0, never a guess.
 3. Never mix sources in one figure. Modeled snow depth is not shown or published.
 4. The browser never calls a weather service. The pipeline writes files and the app reads them.
-5. Never scrape resort sites, OnTheSnow or OpenSnow.
+5. Never scrape OnTheSnow or OpenSnow. Read a resort's own site only if it is on the allowed list in SPEC.md 4.5.1, and follow the rules there.
 6. Values are metric inside the code (cm, m, °C, km/h). Convert only at the edges, with `packages/shared/src/units.ts`.
 7. New snow is never "depth now minus depth before", because snow settles.
 8. Never change a slug in `pipeline/data/slugs.json`: they are public addresses. Never use OpenSkiMap's `id` as a key: it changes with every build.
