@@ -133,4 +133,8 @@ it('never splits a resort across requests', () => {
 it('sets up a quiet hourly task that works on battery and never wakes the PC', () => {
   const x = taskXml('PC\\a&b', 'C:\\x');
   for (const s of ['<Interval>PT1H</Interval>', '<WakeToRun>false</WakeToRun>', '<StartWhenAvailable>true</StartWhenAvailable>', '<RunLevel>LeastPrivilege</RunLevel>', 'a&amp;b', '--headless']) expect(x).toContain(s);
+  // Only the morning task wakes it, and it runs once a day.
+  const wake = taskXml('me', 'C:\\x', true);
+  for (const s of ['<WakeToRun>true</WakeToRun>', 'T05:00:00', '<DaysInterval>1</DaysInterval>']) expect(wake).toContain(s);
+  expect(wake).not.toContain('PT1H');
 });

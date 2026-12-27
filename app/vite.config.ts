@@ -6,10 +6,10 @@ import { defineConfig, type Connect, type Plugin } from 'vite';
 const dataIs404: Plugin = (() => {
   const guard = (root: string): Connect.NextHandleFunction => (req, res, next) => {
     const path = (req.url ?? '').split('?')[0]!;
-    if (!/^\/data\/([a-z0-9-]+\/)?[a-z0-9.-]+\.json$/.test(path)) return path.startsWith('/data/') ? void res.writeHead(404).end() : next();
+    if (!/^\/data\/([a-z0-9-]+\/)?[a-z0-9.-]+\.(json|webp)$/.test(path)) return path.startsWith('/data/') ? void res.writeHead(404).end() : next();
     const file = `${root}${path}`;
     if (!existsSync(file)) return void res.writeHead(404).end();
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache' });
+    res.writeHead(200, { 'content-type': path.endsWith('.webp') ? 'image/webp' : 'application/json', 'cache-control': 'no-cache' });
     createReadStream(file).pipe(res);
   };
   return { name: 'data-404', configureServer: (s) => { s.middlewares.use(guard(s.config.publicDir)); }, configurePreviewServer: (s) => { s.middlewares.use(guard(s.config.publicDir)); } };

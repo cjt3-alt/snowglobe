@@ -8,7 +8,7 @@ import { buildSite } from '../../pipeline/steps/site.ts';
 /** Serves the uploaded form of the site, with the sample resorts, the way GitHub Pages does: "/x" may be x.html, and anything unknown is 404.html with status 404. */
 const out = mkdtempSync(join(tmpdir(), 'snowglobe-pages-')), base = '/snowglobe/';
 await buildSite({ data: fileURLToPath(new URL('../sample-data/', import.meta.url)), out, base, atLeast: 1 });
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 createServer((req, res) => {
   const path = new URL(req.url!, 'http://x').pathname;
   const name = path.startsWith(base) && !path.includes('..') ? path.slice(base.length) : null;

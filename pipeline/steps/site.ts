@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { hideModeledDepth, ResortDetail, ResortsFile, SeasonFile, SnowFile } from '@snowglobe/shared';
+import { hideModeledDepth, Print, ResortDetail, ResortsFile, SeasonFile, SnowFile } from '@snowglobe/shared';
 import { shown, WORLD, type Scope } from '../scope.ts';
 import type { State } from '../state.ts';
 
@@ -34,7 +34,7 @@ export function copyData(from: string, to: string, scope: Scope = WORLD, atLeast
   const resorts = shown(scope, ResortsFile.parse(read('resorts.json'))), snow = SnowFile.parse(read('snow.json')), known = new Set(resorts.map((r) => r.key));
   if (resorts.length < atLeast) throw new Error(`Only ${resorts.length} resorts here, so this looks like sample data`);
   const write = (p: string, data: unknown) => writeFileSync(join(to, p), JSON.stringify(data));
-  for (const d of ['geo', 'detail', 'season']) mkdirSync(join(to, d), { recursive: true });
+  for (const d of ['geo', 'detail', 'season', 'print']) mkdirSync(join(to, d), { recursive: true });
   write('resorts.json', resorts);
   write('snow.json', { ...snow, resorts: snow.resorts.filter((r) => !scope.focus || known.has(r.key)).map(hideModeledDepth) });
   const count = { snow: snow.resorts.filter((r) => known.has(r.key)).length, geo: 0, detail: 0 };
@@ -44,6 +44,9 @@ export function copyData(from: string, to: string, scope: Scope = WORLD, atLeast
     if (existsSync(join(from, 'detail', file))) { const d = ResortDetail.parse(read(`detail/${file}`)); write(`detail/${file}`, { ...d, summary: hideModeledDepth(d.summary) }); count.detail++; }
     // Not counted: a resort has none until its first finished day.
     if (existsSync(join(from, 'season', file))) write(`season/${file}`, SeasonFile.parse(read(`season/${file}`)));
+    // Not counted either: a new resort waits for its picture, and the page does without.
+    const print = [file, `${slug}-wide.webp`, `${slug}-tall.webp`].map((n) => join('print', n));
+    if (print.every((n) => existsSync(join(from, n)))) { write(print[0]!, Print.parse(read(print[0]!))); for (const n of print.slice(1)) copyFileSync(join(from, n), join(to, n)); }
   }
   for (const [what, n] of Object.entries(count)) if (n < resorts.length * 0.9) throw new Error(`Only ${n} of ${resorts.length} resorts have ${what} data`);
   return resorts.map((r) => r.slug);
@@ -56,7 +59,7 @@ export function copyData(from: string, to: string, scope: Scope = WORLD, atLeast
 export function addPages(dir: string, slugs: string[]) {
   const html = join(dir, 'index.html');
   mkdirSync(join(dir, 'r'), { recursive: true });
-  for (const p of ['404', 'about', ...slugs.map((s) => `r/${s}`)]) copyFileSync(html, join(dir, `${p}.html`));
+  for (const p of ['404', 'about', 'all', ...slugs.map((s) => `r/${s}`)]) copyFileSync(html, join(dir, `${p}.html`));
   writeFileSync(join(dir, '.nojekyll'), '');
 }
 

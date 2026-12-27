@@ -21,15 +21,16 @@ it('knows where a repository is served', () => {
 });
 it('copies only published files, without modeled depth', () => {
   cpSync(SAMPLE, join(dir, 'in'), { recursive: true });
-  for (const f of ['state.sqlite', 'snow.json.tmp', 'detail/vail-us-co.json.tmp', 'detail/gone.json']) writeFileSync(join(dir, 'in', f), '{}');
-  const niseko = 'in/detail/niseko-united-jp-01.json', d = json(niseko);
+  for (const f of ['state.sqlite', 'print/drawn.json', 'snow.json.tmp', 'detail/vail-us-co.json.tmp', 'detail/gone.json']) writeFileSync(join(dir, 'in', f), '{}');
+  const stowe = 'in/detail/stowe-mountain-resort-us-vt.json', d = json(stowe);
   d.summary.depth.value = 99;
-  writeFileSync(join(dir, niseko), JSON.stringify(d));
+  writeFileSync(join(dir, stowe), JSON.stringify(d));
   const slugs = copyData(join(dir, 'in'), join(dir, 'out'), WORLD, 8);
   expect(slugs).toHaveLength(8);
-  expect(readdirSync(join(dir, 'out')).sort()).toEqual(['detail', 'geo', 'resorts.json', 'season', 'snow.json']);
+  expect(readdirSync(join(dir, 'out')).sort()).toEqual(['detail', 'geo', 'print', 'resorts.json', 'season', 'snow.json']);
+  expect(readdirSync(join(dir, 'out/print')).sort()).toEqual(slugs.flatMap((s) => [`${s}-tall.webp`, `${s}-wide.webp`, `${s}.json`]).sort());
   expect(readdirSync(join(dir, 'out/detail')).sort()).toEqual(slugs.map((s) => `${s}.json`).sort());
-  expect(json('out/detail/niseko-united-jp-01.json').summary.depth.value).toBeNull();
+  expect(json('out/detail/stowe-mountain-resort-us-vt.json').summary.depth.value).toBeNull();
 });
 it('refuses sample data and unfinished data', () => {
   expect(() => copyData(SAMPLE, join(dir, 'out'))).toThrow('sample data');

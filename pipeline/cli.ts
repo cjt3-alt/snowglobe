@@ -11,6 +11,7 @@ import { buildGeo } from './steps/buildGeo.ts';
 import { mergeSnow } from './steps/buildSnow.ts';
 import { dataTime, dueWeather, RESORTS_EVERY } from './steps/due.ts';
 import { writeAllAtomic, writeAtomic } from './steps/publish.ts';
+import { drawPrints } from './steps/prints.ts';
 import { fillSeason } from './steps/season.ts';
 import { setSite, site, upload, uploadIfDue } from './steps/site.ts';
 import { compareDepth, publish, update } from './steps/update.ts';
@@ -80,6 +81,8 @@ const updateStep = () => locked(async (state) => {
     if (c) { appendFileSync(`${OUT}depth-comparison.jsonl`, JSON.stringify({ at: log.at, ...c }) + '\n'); state.set('comparedAt', now); }
   }
   if (log.error || !log.published) process.exitCode = 1;
+  // New and changed resorts get their picture here. The first full round takes longer: npm run prints.
+  if (SCOPE.focus) try { const p = await drawDue(5); if (p.due) console.log(JSON.stringify({ prints: p })); } catch (e) { console.error('Mountain pictures not drawn:', e); }
   setSite(state, { pending: log.published });
   await uploadIfDue(state, () => upload({ ...SITE, ask: false }), Date.now());
 });
@@ -111,6 +114,15 @@ const seasonStep = () => locked(async (state) => {
     await uploadIfDue(state, () => upload({ ...SITE, ask: false }), Date.now());
   }
   if (log.error) process.exitCode = 1;
+});
+
+/** Mountain pictures, for the focus countries. Only elevation is downloaded, once per place. */
+const drawDue = (minutes?: number) => drawPrints({ resorts: shown({ ...SCOPE, focus: true }, loadResorts()), dir: PUBLIC, views: readJson(`${DATA}views.json`, {}), cache: at('./cache/elevation'), ...(minutes ? { until: Date.now() + minutes * 60_000 } : {}) });
+const printsStep = () => locked(async (state) => {
+  const log = await drawDue();
+  console.log(JSON.stringify({ at: new Date().toISOString(), prints: log }));
+  if (log.drawn) { setSite(state, { pending: true }); await uploadIfDue(state, () => upload({ ...SITE, ask: false }), Date.now()); }
+  if (log.failed.length) process.exitCode = 1;
 });
 
 /** Refreshes chosen resorts now, due or not, inside the same limits. */
@@ -156,7 +168,7 @@ Last 3 days    ${recent.length} runs, ${recent.filter((r) => r.error || (!r.publ
   for (const r of recent.filter((r) => r.error || (!r.published && !r.deferred)).slice(-5)) console.log(`  ${r.at}  ${r.error ?? 'not published, under 90% covered'}`);
 }
 
-const commands: Record<string, () => unknown> = { resorts: resortsStep, geo: geoStep, snow: snowStep, update: updateStep, season: seasonStep, status: statusStep, schedule: () => schedule(), unschedule: () => schedule(true), upload: uploadStep };
+const commands: Record<string, () => unknown> = { resorts: resortsStep, geo: geoStep, snow: snowStep, update: updateStep, season: seasonStep, prints: printsStep, status: statusStep, schedule: () => schedule(), unschedule: () => schedule(true), upload: uploadStep };
 const cmd = commands[positionals[0] ?? ''];
 if (cmd) await cmd();
-else { console.error('Usage: node pipeline/cli.ts update | season | status | schedule | unschedule | upload [--off] | resorts | geo [--refresh] | snow [--region US-UT] [--only slug,slug] [--limit 20] [--table]'); process.exitCode = 1; }
+else { console.error('Usage: node pipeline/cli.ts update | season | prints | status | schedule | unschedule | upload [--off] | resorts | geo [--refresh] | snow [--region US-UT] [--only slug,slug] [--limit 20] [--table]'); process.exitCode = 1; }

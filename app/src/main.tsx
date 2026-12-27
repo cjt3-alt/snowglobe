@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/national-park';
-import '@fontsource-variable/atkinson-hyperlegible-next';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import '@fontsource/alegreya-sans/latin-500.css';
+import '@fontsource/alegreya-sans/latin-700.css';
+import '@fontsource/alegreya-sans/latin-900.css';
+import '@fontsource/alegreya-sans/latin-ext-900.css';
 import './styles.css';
 import { App } from './App.tsx';
 

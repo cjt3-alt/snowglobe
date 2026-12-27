@@ -20,7 +20,7 @@ export function pastSentence(s: SnowSummary, units: Units): string {
  * What is coming, in one sentence: when the next snow starts and how much falls before it stops.
  * It says "no snow", not "dry", because the forecast we keep has no rain in it.
  */
-export function nextSentence(days: ResortDetail['forecast']['days'], today: string, units: Units): string {
+export function nextSentence(days: ResortDetail['forecast']['days'], today: string, units: Units, say: (cm: number, units: Units) => string = formatSnowfall): string {
   // Stop at the first unknown day: nothing can be said about what lies past it.
   const ahead = days.filter((d) => d.date >= today), gap = ahead.findIndex((d) => d.cm === null);
   const known = (gap < 0 ? ahead : ahead.slice(0, gap)).map((d) => ({ date: d.date, cm: d.cm! }));
@@ -35,7 +35,7 @@ export function nextSentence(days: ResortDetail['forecast']['days'], today: stri
   let end = start;
   while (known[end + 1] && known[end + 1]!.cm >= SNOWY_CM) end++;
 
-  const total = known.slice(start, end + 1).reduce((sum, d) => sum + d.cm, 0), text = formatSnowfall(total, units);
+  const total = known.slice(start, end + 1).reduce((sum, d) => sum + d.cm, 0), text = say(total, units);
   const amount = text.startsWith('under') ? text : `about ${text}`, last = name(known[end]!.date);
   const when = end > start ? `by ${last}` : last === 'today' || last === 'tomorrow' ? last : 'that day';
   const more = known.slice(end + 1).some((d) => d.cm >= SNOWY_CM) ? ' More after that.' : '';

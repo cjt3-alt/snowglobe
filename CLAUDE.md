@@ -1,6 +1,6 @@
 # Snowglobe
 
-A globe of the world's ski resorts with snow numbers for each one. `SPEC.md` is the full design: read "Start here" first, then the section you are working on. If the code and the spec disagree, say so and fix the spec.
+Everything about the snow on one ski mountain you pick, for the resorts of the United States and Canada. `SPEC.md` is the full design: read "Start here" first, then the section you are working on. If the code and the spec disagree, say so and fix the spec.
 
 ## Commands
 
@@ -16,7 +16,7 @@ A globe of the world's ski resorts with snow numbers for each one. `SPEC.md` is 
 
 ## Never run in a cloud session
 
-`npm run update`, `upload`, `season`, `snow`, `geo`, `resorts`, `schedule` or `unschedule`.
+`npm run update`, `upload`, `season`, `prints`, `snow`, `geo`, `resorts`, `schedule` or `unschedule`.
 
 They belong to the owner's laptop, which updates the data when the owner opens the project for the day. `upload` puts the website online from there. The weather service refuses shared cloud addresses, and the resort files are a download of about 300 MB, allowed once a day. In the cloud, use the sample resorts and the saved responses in `pipeline/fixtures/`.
 
@@ -36,7 +36,8 @@ They belong to the owner's laptop, which updates the data when the owner opens t
 ## Working here
 
 - Work on a branch. Ask the owner before opening or merging a pull request.
-- The app is being rebuilt around one pinned resort. SPEC.md section 14 has what was agreed and wins over older sections.
+- The app is being rebuilt around one pinned resort. SPEC.md section 14 has what was agreed, the look and how to go live, and wins over older sections.
+- `app/parked` is the old globe. It is type-checked and tested but not built. Don't delete it.
 - Build from SPEC.md section 13 only when the owner names the item.
 - The site is online with GitHub Pages (SPEC.md 5.6). This repository is public, so everything pushed here can be read by anyone at once. No personal details, laptop paths or keys, in files or commit messages.
 - The history was restarted on 2026-12-27. Never push from a clone made before 19:10 UTC that day; make a fresh one.
