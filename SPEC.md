@@ -6,9 +6,9 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 
 ---
 
-## Start here (updated 2026-12-23, afternoon)
+## Start here (updated 2026-12-27)
 
-**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and proving itself, M5 is merged into `main` but not yet tried with live data or on a phone.
+**Where it stands:** the app works on the owner's PC. M0 to M3 are done, M4 is built and its three-day check is due, M5 is merged into `main`. When this was last checked (2026-12-23), M5 had not been tried with live data or on a phone. Five pull requests are merged and no branch on GitHub from before 2026-12-27 has unmerged work.
 
 | Milestone | Status |
 |---|---|
@@ -16,18 +16,19 @@ Written for Claude Code. "Snowglobe" is a working title. Facts marked **[tested]
 | M1 Globe | Done, not yet tried on a real phone |
 | M2 Search and flight | Done, not yet tried on a real phone |
 | M3 Snow panel | Done. Stake redrawn and merged 2026-12-23 (7.4) |
-| M4 Automatic updates | Running hourly since 2026-12-23. Needs three days unattended, so 2026-12-26 at the earliest |
+| M4 Automatic updates | Running hourly since 2026-12-23. The three days were up on 2026-12-26. Not judged yet, see next steps |
 | M5 Finish | **Built and merged 2026-12-23. Not yet tried with live data or on a phone.** It has: phone sheet fix, favorites, "Most new snow" list, shake, falling snow, about page, accessibility and speed pass, end-to-end test, side-by-side compare. Installable app dropped |
 
 ### Next steps, in order
-1. **Check the overnight updates.** Run `npm run status`. When this was written, 250 of 3,801 resorts had forecasts and conditions, with the rest due at the 1:07 AM check or the first one after the laptop wakes. The late-data banner will probably show from the afternoon of the 23rd until about midnight, because the first night's testing used much of that day's quota.
+1. **Judge M4, on the laptop.** Make sure it runs from `main`, then look at `npm run status` and `pipeline/out/runs.jsonl`: did the updates run three days unattended inside the call budget, and is daily history being saved?
 2. ~~Redesign the snow stake (7.4).~~ Done and merged into `main` 2026-12-23.
 3. ~~Look at the phone sheet.~~ Done, see the build log.
 4. **Try it on a real phone:** globe smoothness, tapping dots, dragging the sheet.
 5. **Try M5** on the laptop with live data: favorites, "Most new snow" list, shake, falling snow, about page and compare. See "Not tested in the cloud" below.
 6. **Choose from the proposals in section 13.**
-7. **On or after 2026-12-26:** judge M4 from `npm run status` and `pipeline/out/runs.jsonl`.
-8. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
+7. **After a few weeks:** decide on modeled depth from `pipeline/out/depth-comparison.jsonl` (section 12).
+
+**Tabled by the owner on 2026-12-27:** putting the site online with Cloudflare. It still runs only on the laptop. Do not work on hosting until the owner brings it back.
 
 ### Waiting for the owner
 1. **Read the wording on the about page** before anything goes public, above all "Before you go" and the line that says our resort files are shared under the same open license (ODbL). It follows section 10, but it speaks in your name.
@@ -51,9 +52,11 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 | `npm run schedule` / `npm run unschedule` | Turns the hourly updates on or off |
 | `npm run sample` | In a fresh clone without data: loads 8 sample resorts, frozen on 2026-12-23. Never overwrites real data |
 | `npm test` and `npm run typecheck` | Checks the code |
+| `npm run build` | Builds the app into `app/dist` |
+| `npm run resorts` / `geo` / `snow` | Single pipeline steps, laptop only. `update` runs them when due |
 | `npm run e2e` | Clicks through the built app in a browser, on the sample resorts. On Windows it uses the installed Edge (not tried yet) |
 
-**Working in the cloud:** the code is in a private GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `snow`, `geo` or `schedule` there: the weather service refuses shared cloud addresses, and the owner's laptop does that job.
+**Working in the cloud:** the code is in a private GitHub repository. A cloud session uses `npm install`, `npm run sample`, `npm run dev`. Never run `update`, `snow`, `geo`, `resorts` or `schedule` there: the weather service refuses shared cloud addresses, the resort files are a download of about 300 MB, allowed once a day, and the owner's laptop does that job. The short rules for any session are in `CLAUDE.md`.
 
 ### Build log
 - **Dec 22, M0.** Built the list of 3,801 resorts with permanent addresses, worldwide snow estimates and 108 matches to real snow sensors. Compared Alta and Snowbird with their own sites: sensors were close but low, and the weather model caught about a quarter of Alta's storm.
@@ -78,7 +81,8 @@ Run these in the project folder. On the owner's laptop, its path is in their own
 - **Dec 23, taller ground stake.** More board above the snow, and a cutaway down to the ground. Also fixed: a depth like "127 cm" broke onto two lines above the stake. The storm table is unchanged. 72 tests pass.
 - **Dec 23, first screen (proposals B1, A2 and B5).** The resort panel opens with a one-sentence answer, new snow leads when there is some, and conditions, mountain facts and sources are folded below. See 2.3. Merged into `main`.
 - **Dec 23, small fixes (section 13 C).** Clearer day labels, shorter station names, plainer freezing level, a plain zero and a shorter phone legend.
-- **Dec 23, my mountain (A1).** Mark one favorite and the app opens there. See 2.3.
+- **Dec 23, my mountain (A1).** Mark one favorite and the app opens there. See 2.3. Merged into `main`. 93 tests pass.
+- **Dec 27, spec corrected.** Checked against `main` and the five merged pull requests. Added `CLAUDE.md`. No app or pipeline code changed.
 
 ---
 
@@ -149,7 +153,7 @@ Run these in the project folder. On the owner's laptop, its path is in their own
    - Sources, with the time each was updated.
 
 ### 2.4 States to design
-- Loading: globe renders immediately from bundled data; dots fade in when snow data arrives.
+- Loading: the globe renders at once; dots fade in when the snow data arrives.
 - Weather older than 13 h (refreshes are 12 h apart, so 13 h means one was missed): banner "Snow data last updated [time]".
 - No snow data for a resort: hollow dot, panel says "No snow reading for this resort yet".
 - Off-season hemisphere: show the resort normally with "Likely closed for the season" only when a real source says closed. Do not infer it.
@@ -327,7 +331,7 @@ Docs: https://partner.docs.onthesnow.com and https://opensnow.com/api/
 ```ts
 interface ReportedProvider {
   name: string;
-  fetchReports(resortIds: string[]): Promise<Map<string, ReportedSnow>>;
+  fetchReports(resortKeys: string[]): Promise<Map<string, ReportedSnow>>;
 }
 ```
 Ship `NullReportedProvider`. A real one should slot in with no UI changes.
@@ -362,7 +366,7 @@ No database server and no backend API in v1. Scripts keep state in one local SQL
 - **MapLibre GL JS 6.x** used directly through one small wrapper. Skip `react-map-gl`; it adds risk against v6 for little gain.
 - **MiniSearch** for search, **Zustand** for UI state, **Zod** at every data boundary, **Vitest** and **Playwright** for tests.
 - Plain CSS with custom properties. No component library; it would fight the design.
-- Hosting: any static host plus object storage (Cloudflare Pages and R2 suit it). Weather job runs where it has its own IP (4.2).
+- Hosting: **not set up, and tabled by the owner on 2026-12-27.** When it comes back: any static host plus object storage (Cloudflare Pages and R2 suit it). Weather job runs where it has its own IP (4.2).
 
 **MapLibre v6 differs from most examples online:**
 - ESM only, no default export: `import { Map, setWorkerUrl } from 'maplibre-gl'`.
@@ -383,9 +387,11 @@ interface ResortIndex {
   key: string;            // "way/531009607", stable
   slug: string;           // "vail-us-co"
   name: string;
+  alt?: string;           // full mapped name, when it adds a local script or second name
   center: [lng: number, lat: number];
   country: string;        // "US"
   region: string | null;  // "Colorado"
+  locality: string | null; // nearest town
   minM: number; maxM: number;
   lifts: number;
   tier: 1 | 2 | 3;        // 10+ lifts | 3 to 9 | 1 to 2
@@ -412,24 +418,31 @@ Write files to a temporary name and then swap, so readers never see half a file.
 
 ### 5.4 Repo layout
 ```
-/app/src
-  map/        createMap.ts, layers/, camera.ts, style.ts
-  features/   globe/ search/ resort/ leaderboard/
-  components/ SnowStake.tsx  SnowStrip.tsx  SourceLabel.tsx
-  lib/        units.ts  format.ts
-/packages/shared   Zod schemas, types, unit conversion
+/app
+  src/map/        createMap.ts style.ts camera.ts flight.ts dots.ts resort.ts
+  src/features/   about/ compare/ globe/ leaderboard/ resort/ search/ shake/
+  src/components/ SnowStake.tsx SnowStrip.tsx SourceLabel.tsx Page.tsx AboutLink.tsx
+  src/lib/        data.ts answer.ts favorites.ts search.ts stake.ts format.ts, others
+  src/            App.tsx router.ts store.ts styles.css
+  e2e/            alta.e2e.ts
+  sample-data/    8 resorts, frozen 2026-12-23
+  public/data/    what the app reads (not in git)
+/packages/shared  Zod schemas, types, unit conversion (units.ts)
 /pipeline
+  cli.ts schedule.ts state.ts http.ts
   sources/    openskidata.ts openmeteo.ts snotel.ts reported.ts
-  steps/      buildResorts.ts matchStations.ts buildSnow.ts publish.ts
+  steps/      update.ts due.ts buildResorts.ts buildGeo.ts matchStations.ts buildSnow.ts history.ts publish.ts
   data/       overrides.json slugs.json station-overrides.json
   fixtures/   real saved API responses
+  test/       unit tests
+  state/ out/ cache/   laptop only (not in git)
 SPEC.md  CLAUDE.md
 ```
 
 ### 5.5 Pipeline behavior
 - Retry on 429 and 5xx with backoff, 4 attempts. Treat a daily-limit error as final: stop and keep old data.
 - Log every run: resorts attempted, succeeded, failed, calls used, duration.
-- `--limit 20 --region US-UT` flags so development never burns the daily quota.
+- `npm run snow` takes `--limit 20`, `--region US-UT` and `--only slug,slug`, so development never burns the daily quota.
 - Tests run against `fixtures/`, never the network.
 
 **Schedule [built 2026-12-23]**
@@ -624,7 +637,7 @@ Image searches: [resort stakes](https://www.bing.com/images/search?q=ski+resort+
 
 **Sanity check:** once a week, compare Modeled with Station depth at the matched resorts and log the error. If modeled depth is typically off by more than 50%, hide it and show only snowfall.
 
-**First result, 2026-12-22 [built]:** at 104 resorts with a matched station reading 10 cm or more, modeled depth was off by a median of 55%, and usually too low (median error −50%). 58 of the 104 were off by more than half. That is over the limit on day one. It is a single snapshot, comparing a mid-mountain model point with a sensor at another height, so confirm it over several weeks. Until then, plan M3 as if modeled depth will be hidden.
+**First result, 2026-12-22 [built]:** at 104 resorts with a matched station reading 10 cm or more, modeled depth was off by a median of 55%, and usually too low (median error −50%). 58 of the 104 were off by more than half. That is over the limit on day one. It is a single snapshot, comparing a mid-mountain model point with a sensor at another height, so confirm it over several weeks. Modeled depth has been hidden since 2026-12-23 (section 3).
 
 ---
 
@@ -668,7 +681,7 @@ Stations are believable and mostly low, as their label says. **The model caught 
 **M2. Search and flight.** Search, routes, camera, terrain, runs and lifts.
 *Done when:* "alta" to a landed 3D view takes under 5 s, and the back button works.
 
-*Built 2026-12-23.* First keystroke to landed took 3.9 s on a laptop, with terrain tiles complete 40 ms after landing. Back, Escape and the logo restore the previous globe view. The flight averages 30 to 40 fps on integrated graphics with a few stalls of 0.1 to 0.3 s; the globe itself spins at 60. **Not yet tried on a real phone.** The resort panel is a simple version that M3 replaces.
+*Built 2026-12-23.* First keystroke to landed took 3.9 s on a laptop, with terrain tiles complete 40 ms after landing. Back, Escape and the logo restore the previous globe view. The flight averages 30 to 40 fps on integrated graphics with a few stalls of 0.1 to 0.3 s; the globe itself spins at 60. **Not yet tried on a real phone.** M3 has since replaced its simple resort panel.
 
 **M3. Snow panel.** Stake, strip, conditions, source labels, every state in 2.4.
 *Done when:* a western US resort, an Alpine resort and a Japanese resort all read correctly and honestly.
@@ -686,9 +699,9 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 **M4. Full pipeline.** All tiers on a schedule, safe publishing, run logs, stale-data banner.
 *Done when:* it runs unattended for 3 days inside the call budget.
 
-*Built 2026-12-23, three-day check still to pass.* It runs on the owner's PC for now. A simulated three days at full size stayed inside every limit.
+*Built 2026-12-23. The three days were up on 2026-12-26; the result is not recorded yet.* It runs on the owner's PC for now. A simulated three days at full size stayed inside every limit.
 
-**M5. Finish.** "Most new snow" list, favorites, shake, falling snow, accessibility pass, about page. *Built 2026-12-23 on a branch, not yet reviewed or merged.* The installable app (PWA) was dropped on 2026-12-23.
+**M5. Finish.** "Most new snow" list, favorites, shake, falling snow, accessibility pass, about page. *Built and merged into `main` 2026-12-23 (pull request 2). Not yet tried with live data or on a phone.* The installable app (PWA) was dropped on 2026-12-23.
 
 **Later:** licensed resort reports, season-to-date and "compared with normal" from SNOTEL history, ~~side-by-side compare~~ (built, 2.5), powder alerts, pass filters (Epic, Ikon), webcams.
 
@@ -702,16 +715,16 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 
 ---
 
-## 13. Proposals (2026-12-23, waiting for the owner)
+## 13. Proposals (2026-12-23)
 
-**A3 is approved and built. A2, B1 and B5 are built and merged (see 2.3), section C is merged, and A1 is built (see 2.3). Nothing else here is approved.** Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
+**A3 is approved and built. A2, B1 and B5 are built and merged (see 2.3), section C is merged, and A1 is built and merged (see 2.3).** Everything else needs the owner to name it first. Pick by letter and number. **Cloud sessions: do not build from this section** unless the owner names an item.
 
-**What prompted it.** The owner's goal: "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort." The app today is strongest at "where in the world did it snow?". For someone following one mountain it has gaps:
-- It opens on a globe that is half empty ocean, and their mountain is a search away every time.
+**What prompted it.** The owner's goal: "an aesthetically beautiful and useful app for someone who wants updates on snow conditions at a specific ski resort." The app at that time, before A1, A2, B1 and B5, was strongest at "where in the world did it snow?". For someone following one mountain it had gaps:
+- It opened on a globe that is half empty ocean, and their mountain was a search away every time. *Fixed by A1.*
 - Nothing says what changed since they last looked.
-- At Alta the biggest number is depth (50 in), which barely moves from day to day. The news, 16 in of new snow, is in small text under the stake.
+- At Alta the biggest number was depth (50 in), which barely moves from day to day. The news, 16 in of new snow, was in small text under the stake. *Fixed by B1.*
 - The forecast shows how much snow falls, but not when, how cold or how windy.
-- Every section of the panel has the same weight, so it reads as a report and not as an answer.
+- Every section of the panel had the same weight, so it read as a report and not as an answer. *Fixed by A2 and B5.*
 
 ### A. More useful for one mountain
 
@@ -753,7 +766,7 @@ Good at two, badly low at the third. The panel says a model estimate can miss a 
 ### Suggested order
 1. ~~**A3**~~ Done 2026-12-23.
 2. ~~**B1, A2 and B5**~~ Done 2026-12-23.
-3. ~~**A1**~~ Built 2026-12-23, on the branch `claude/gifted-hypatia-1goi3c`.
+3. ~~**A1**~~ Done 2026-12-23.
 4. **A6**, then **B2**.
 
 Everything else can wait until those are in and used for a week.
@@ -764,4 +777,4 @@ Everything else can wait until those are in and used for a week.
 
 ## Pick-up prompt for Claude Code
 
-> Read "Start here" and section 13 of this file. Run `npm run status` and tell me how the updates went and whether daily history is being saved. Then suggest which of the next steps to take first.
+> Read "Start here" and section 13 of this file. On the laptop, run `npm run status` and tell me how the updates went and whether daily history is being saved. Then suggest which of the next steps to take first.
