@@ -16,7 +16,7 @@ export function About() {
       <p>There is no free feed of what resorts report. So every number here says which kind it is, who it came from and how old it is. The kinds are never mixed into one figure.</p>
       <dl>
         <dt>Reported</dt>
-        <dd>The resort’s own published figure, usually called the base depth. These feeds need a paid license, so <b>Snowglobe has no reported snow yet</b>. For a few resorts it shows the open lifts and trails from the resort’s own page, with the time. For the rest it links to the resort’s website.</dd>
+        <dd>The resort’s own published figure, usually called the base depth. These feeds need a paid license, so <b>Snowglobe has no reported snow yet</b>. For a few resorts it shows the open lifts and trails from the resort’s own page, with the time. For the rest it links to the resort’s own lift report, or to its website where we have no direct link.</dd>
         <dt>Station</dt>
         <dd>A real sensor in the snow near the resort, run by the US government. It is the best number here, and it exists only in the western United States{resorts && snow && <>: right now {sensors} of {resorts.length.toLocaleString('en-US')} resorts have a depth reading from one</>}. The sensor may stand lower, higher or on another slope than the runs. New snow is worked out from how much the depth rose, and snow settles, so it tends to run low.</dd>
         <dt>Modeled</dt>
